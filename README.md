@@ -17,6 +17,8 @@ I build ML applications with Python APIs and browser interfaces, alongside C++ s
 | [CURT Inventory Assistant](https://github.com/Fady-Fawzy/CURT_Final_Submission_Groq) | Rule-based queries and LLM tool calling over SQLite, with an explicit tool allowlist, FastAPI, Streamlit, and mocked provider tests. |
 | [Smart Nurse Robot](https://github.com/Fady-Fawzy/Nurse-Robot-) | A team STM32 prototype: register-level ARM assembly for sensors, display, telemetry, and actuation. Hardware and build limitations are documented. |
 | [MedByte](https://github.com/Fady-Fawzy/MedByte) | An educational browser simulation with approximate truncated SVD, reconstruction-error visualization, and numerical helper tests. |
+| [WASLA](https://github.com/Fady-Fawzy/WASLA) | Team build of a construction company management system: React front end, Node.js / Express 5 / TypeScript back end, and a 29-table PostgreSQL schema with Drizzle ORM migrations. |
+| [MockMate](https://github.com/Fady-Fawzy/Ai-Nexus) | Team Flutter app for the CU AI Nexus competition: AI mock interviews in English, Arabic and Tech-Arabish. Core app flow built; live AI interviews in progress. |
 | [Restaurant Simulation](https://github.com/Fady-Fawzy/Restaurant-management-system-master) | C++ scheduling and custom data structures, with a CMake build and queue-lifetime tests. Sample-scenario termination remains an open limitation. |
 
 ## Engineering in practice
@@ -31,9 +33,9 @@ Tools represented in my public project code:
 
 | Area | Technologies |
 | --- | --- |
-| Languages | Python, C++, JavaScript, SQL, HTML, CSS, ARM assembly |
+| Languages | Python, C++, JavaScript, TypeScript, Dart, SQL, HTML, CSS, ARM assembly |
 | Machine learning | Pandas, NumPy, scikit-learn, GridSearchCV, model evaluation, PyTorch, torchvision |
-| Applications | FastAPI, REST APIs, Streamlit, SQLite, browser interfaces |
+| Applications | FastAPI, REST APIs, Streamlit, Node.js, Express, React, Flutter, SQLite, PostgreSQL |
 | Systems and delivery | Git, GitHub Actions, CMake, STM32 peripherals, custom C++ data structures |
 
 ## Current focus
