@@ -19,7 +19,6 @@ export default function Navigation() {
     const next = document.documentElement.dataset.theme !== 'dark';
     document.documentElement.classList.add('theme-switching');
     document.documentElement.dataset.theme = next ? 'dark' : 'light'; setDark(next);
-    document.querySelector('meta[name="theme-color"]').content = next ? '#1c2825' : '#edf0eb';
     try { localStorage.setItem('theme',next ? 'dark' : 'light'); } catch { /* Theme still changes when storage is blocked. */ }
     requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('theme-switching')));
   }

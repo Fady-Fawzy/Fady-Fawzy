@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { buildNetwork, moveSignal, nearestStation, findStationPath, movementKey, evidencePathView } from '../src/neural/model.mjs';
+import { buildNetwork, moveSignal, nearestStation, findStationPath, movementKey, evidencePathView, isSoftwareRenderer } from '../src/neural/model.mjs';
 const C = createRequire(import.meta.url)('../portfolio-content.js');
 test('path overview frames only evidence members and gives portrait screens more viewing distance', () => {
   const fixture={stations:[{id:'a',position:[-10,0,0],radius:1},{id:'b',position:[10,0,0],radius:1},{id:'unrelated',position:[100,100,100],radius:10}],paths:[{id:'pair',items:[{stationId:'a'},{stationId:'b'}]}]};
@@ -41,6 +41,23 @@ test('the ML signature has a central, larger position without losing other proje
   const positions=graph.layers[2].stations.map(n=>n.position[2]);
   assert.equal(new Set(positions).size, C.projects.length);
 });
+test('sculptures in a long project layer never touch each other', () => {
+  const { stations } = buildNetwork(C, C.projects);
+  stations.forEach((a, i) => stations.slice(i + 1).forEach(b => {
+    const gap = Math.hypot(...a.position.map((value, axis) => value - b.position[axis])) - a.radius - b.radius;
+    assert.ok(gap > 2, a.id + ' and ' + b.id + ' are ' + gap.toFixed(2) + ' apart');
+  }));
+});
+test('a visitor starts beside the signature project, not inside a neighbour', () => {
+  const { stations } = buildNetwork(C, C.projects), main = stations.find(n => n.id === 'project-churn');
+  assert.equal(nearestStation(stations, [main.position[0], main.position[1], main.position[2] + main.radius + 1.5]).id, main.id);
+});
+test('software renderers are recognised, including the Windows fallback driver', () => {
+  const context = name => ({ getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => name });
+  for (const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', 'llvmpipe (LLVM 15)', 'ANGLE (Microsoft, Microsoft Basic Render Driver)']) assert.equal(isSoftwareRenderer(context(name)), true);
+  assert.equal(isSoftwareRenderer(context('ANGLE (NVIDIA GeForce RTX 3060)')), false);
+  assert.equal(isSoftwareRenderer({ getExtension: () => null }), false);
+});
 test('physical game keys work with Arabic keyboard layouts and release consistently', () => {
   assert.equal(movementKey({code:'KeyW',key:'ص'}),'w');
   assert.equal(movementKey({code:'KeyA',key:'ش'}),'a');
@@ -53,7 +70,7 @@ test('every real document, experience and current project is reachable from the 
   const graph = buildNetwork(C, C.projects);
   assert.equal(graph.stations.filter(n => n.kind === 'credential').length, 6);
   assert.equal(graph.stations.filter(n => n.kind === 'experience').length, C.experience.length);
-  assert.equal(graph.stations.filter(n => n.kind === 'project').length, 7);
+  assert.equal(graph.stations.filter(n => n.kind === 'project').length, 12);
   assert.equal(new Set(graph.stations.map(n => n.id)).size, graph.stations.length);
   for (const station of graph.stations) {
     const path = findStationPath(graph, 'project-churn', station.id);

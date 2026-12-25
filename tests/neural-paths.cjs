@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {chromium}=require(require.resolve('playwright',{paths:[process.env.PLAYWRIGHT_MODULES||'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules',process.cwd()]}));
+const {chromium}=require('playwright');
 const url=(process.env.PORTFOLIO_URL||'http://127.0.0.1:5505').replace(/\/$/,'')+'/';
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,args:require('./support/webgl.cjs').webgl});
  try {
   fs.mkdirSync('.qa/evidence-paths',{recursive:true});
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
@@ -11,8 +11,7 @@ const url=(process.env.PORTFOLIO_URL||'http://127.0.0.1:5505').replace(/\/$/,'')
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&/shader|hydration|React error/i.test(m.text()))errors.push(m.text());});
-  await page.goto(url);await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});
-  await page.locator('#enterNetwork').click();
+  await page.goto(url);await page.locator('#enterNetwork').click();await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});
   const controls=page.getByRole('group',{name:'Trace a tool in the network',exact:true});
   await controls.waitFor({timeout:2500});
   await page.waitForFunction(()=>Number(document.getElementById('neuralWorld').dataset.frames)>12);
@@ -35,7 +34,7 @@ const url=(process.env.PORTFOLIO_URL||'http://127.0.0.1:5505').replace(/\/$/,'')
   await page.screenshot({path:'.qa/evidence-paths/desktop-python.png'});
   for(const [width,height] of [[1440,1000],[1024,844],[768,844],[430,844],[390,844],[360,844],[844,390],[667,375]]) {
    await page.setViewportSize({width,height});
-   for(const tool of ['Python','STM32','C++','Power BI','Verilog']) {
+   for(const tool of ['Python','STM32','C++','Power BI','FastAPI','Verilog']) {
     await controls.getByRole('button',{name:tool,exact:true}).click();
     await page.waitForTimeout(220);
     const audit=await page.evaluate(()=>{
@@ -75,6 +74,6 @@ const url=(process.env.PORTFOLIO_URL||'http://127.0.0.1:5505').replace(/\/$/,'')
   await offline.getByRole('group',{name:'Trace a tool in the network',exact:true}).getByRole('button',{name:'Python',exact:true}).click();
   await offline.locator('#neuralPathStory [data-path-station="credential-python"]').click();
   assert.match(await offline.locator('#neuralDetailTitle').innerText(),/Python/);
-  console.log('PASS explicit evidence paths, progressive keyboard text, eight viewports x five tools including landscape, focus return, free exploration and WebGL fallback');
+  console.log('PASS explicit evidence paths, progressive keyboard text, eight viewports x six tools including landscape, focus return, free exploration and WebGL fallback');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

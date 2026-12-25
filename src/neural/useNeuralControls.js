@@ -17,7 +17,7 @@ export function useNeuralControls({ exploring, blocked, network, root, onInspect
   useEffect(() => {
     if (!exploring) { controller.clear(); controller.travel = []; controller.invalidate(); return; }
     const spawn = network.stations.find(n => n.id === 'project-churn') || network.stations.find(n => n.kind === 'project') || network.stations[0];
-    controller.position = [spawn.position[0], spawn.position[1], spawn.position[2] + 5];
+    controller.position = [spawn.position[0], spawn.position[1], spawn.position[2] + spawn.radius + 1.5];
     controller.distance = 25; controller.azimuth = .48; controller.elevation = .68;
     controller.nearest = spawn.id; controller.invalidate();
   }, [exploring, controller]);

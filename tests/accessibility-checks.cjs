@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { chromium } = require(require.resolve('playwright', { paths: [process.env.PLAYWRIGHT_MODULES || 'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules', process.cwd()] }));
+const { chromium } = require('playwright');
 const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -46,9 +46,27 @@ const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
     const local = await page.evaluate(() => [...new Set([...document.querySelectorAll('link[href],script[src],img[src],a[href]')].map(node => node.href || node.src).filter(value => value.startsWith(location.origin)))].filter(value => !value.includes('#')));
     for (const value of local) { const response = await page.request.get(value); assert.equal(response.status(), 200, value); }
     console.log('PASS local asset/link HTTP responses: ' + local.length);
+    const phone = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    await phone.route('**/*', route => /firebase.*compat|firestore.googleapis/.test(route.request().url()) ? route.abort() : route.continue());
+    await phone.goto(url.replace(/\/$/, '') + '/'); await phone.locator('#root[data-ready="true"]').waitFor();
+    assert.equal(await phone.locator('#enterNetwork').isEnabled(), true, 'The main action never waits for the 3D download');
+    const opening = await phone.evaluate(() => {
+      const shown = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+      const text = [...document.querySelectorAll('#hero *')].filter(el => shown(el) && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+      return { tiny: text.filter(el => parseFloat(getComputedStyle(el).fontSize) < 12).map(el => el.textContent.trim()),
+        cramped: [...document.querySelectorAll('#hero :is(a,button)')].filter(el => shown(el) && el.getBoundingClientRect().height < 43.5).map(el => el.textContent.trim()) };
+    });
+    assert.deepEqual(opening, { tiny: [], cramped: [] });
+    for (const width of [1440, 375]) {
+      await phone.setViewportSize({ width, height: 812 });
+      const tiny = await phone.evaluate(() => [...document.querySelectorAll('main *, header *, footer *')].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('.neural-station-label') && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 12).map(el => el.className + ': ' + el.textContent.trim().slice(0, 40)));
+      assert.deepEqual(tiny, [], 'Text below 12px at ' + width);
+    }
+    await phone.close();
+    console.log('PASS phone opening: readable text, 44px targets, immediate main action');
     const blank = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const fallback = await blank.newPage(); await fallback.goto(url.replace(/\/$/, '') + '/');
-    assert.equal(await fallback.locator('[data-project]').count(), 7);
+    assert.equal(await fallback.locator('[data-project]').count(), 12);
     assert.equal(await fallback.locator('#credentialShelf img').count(), 6);
     assert.match(await fallback.locator('#education').innerText(), /3\.88/);
     assert.ok(await fallback.locator('#experienceList').innerText());

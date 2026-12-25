@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePortfolio } from '../PortfolioContext';
-import { buildNetwork, evidencePathView } from './model.mjs';
+import { buildNetwork, evidencePathView, isSoftwareRenderer } from './model.mjs';
 import { useNeuralControls } from './useNeuralControls';
 import NeuralInspector from './NeuralInspector';
 import NeuralPaths from './NeuralPaths';
@@ -22,7 +22,7 @@ export default function NeuralHero() {
   const network = useMemo(()=>buildNetwork(C,projects),[C,projects]);
   const root=useRef(null), entry=useRef(null), labels=useRef(new Map()), pointer=useRef(null), directoryButton=useRef(null), helpButton=useRef(null), lastTrigger=useRef(null);
   const [exploring,setExploring]=useState(false), [selected,setSelected]=useState(null), [directory,setDirectory]=useState(false), [help,setHelp]=useState(false);
-  const [renderer,setRenderer]=useState('loading'), [supported,setSupported]=useState(false), [visible,setVisible]=useState(true), [pageVisible,setPageVisible]=useState(true);
+  const [renderer,setRenderer]=useState('loading'), [supported,setSupported]=useState(false), [loadScene,setLoadScene]=useState(false), [software,setSoftware]=useState(false), [visible,setVisible]=useState(true), [pageVisible,setPageVisible]=useState(true);
   const [motion,setMotion]=useState(true), [reduced,setReduced]=useState(false), [near,setNear]=useState('project-churn');
   const [quality,setQuality]=useState('auto');
   const [pathId,setPathId]=useState(null), [previewId,setPreviewId]=useState(null);
@@ -46,11 +46,23 @@ export default function NeuralHero() {
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)'), preference=()=>{setReduced(media.matches);setMotion(!media.matches);}; preference();media.addEventListener('change',preference);
     const canvas=document.createElement('canvas');
-    try {const context=canvas.getContext('webgl2');if(context){setSupported(true);context.getExtension('WEBGL_lose_context')?.loseContext();}else setRenderer('fallback');}catch{setRenderer('fallback');}
+    try {const context=canvas.getContext('webgl2');if(context){setSoftware(isSoftwareRenderer(context));setSupported(true);context.getExtension('WEBGL_lose_context')?.loseContext();}else setRenderer('fallback');}catch{setRenderer('fallback');}
     const observer=new IntersectionObserver(entries=>setVisible(entries[0].isIntersecting),{rootMargin:'120px'}); observer.observe(root.current);
     const visibility=()=>setPageVisible(!document.hidden); document.addEventListener('visibilitychange',visibility);
     return()=>{media.removeEventListener('change',preference);observer.disconnect();document.removeEventListener('visibilitychange',visibility);};
   },[]);
+  // The 3D code is about 250 kB compressed, so the page settles first. Without a GPU every
+  // frame costs CPU time; there, and on data-saver connections, the drawn map stays until
+  // the visitor enters. Choosing a graphics quality counts as asking for 3D.
+  const waitForVisitor=software&&quality==='auto';
+  useEffect(()=>{
+    if(loadScene||!supported)return;
+    const start=()=>setLoadScene(true);
+    if(exploring){start();return;}
+    if(waitForVisitor||navigator.connection?.saveData)return;
+    if(!window.requestIdleCallback){const timer=setTimeout(start,600);return()=>clearTimeout(timer);}
+    const idle=requestIdleCallback(start,{timeout:2000});return()=>cancelIdleCallback(idle);
+  },[exploring,loadScene,supported,waitForVisitor]);
   useEffect(()=>{
     if(!exploring)return;
     const previous=document.body.style.overflow;document.body.style.overflow='hidden';
@@ -73,7 +85,7 @@ export default function NeuralHero() {
     <div id="neuralWorld" ref={root} className="neural-world" tabIndex={exploring?0:-1} data-renderer={renderer} data-path={activePath?.id || 'free'} data-exploring={exploring} data-neural-exploring={exploring} aria-label={exploring?'Neural network exploration. Move with WASD or arrows; E inspects the nearest station; Escape returns.':undefined}>
       <div className="neural-canvas-wrap" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={()=>{pointer.current=null;}} onPointerCancel={()=>{pointer.current=null;}} onWheel={event=>{if(exploring)controller.zoom(Math.sign(event.deltaY)*1.8);}}>
         <StaticField network={network}/>
-        {supported&&<SceneBoundary onFailure={onFailure}><Suspense fallback={null}><Scene network={network} controller={controller} exploring={exploring} selected={selected} pathId={activePath?.id} previewId={previewId} quality={quality} motion={motion&&!reduced} rendering={(visible||exploring)&&pageVisible} labels={labels} root={root} onReady={onReady} onFailure={onFailure} onNear={onNear} onSelect={selectStation}/></Suspense></SceneBoundary>}
+        {supported&&loadScene&&<SceneBoundary onFailure={onFailure}><Suspense fallback={null}><Scene network={network} controller={controller} exploring={exploring} selected={selected} pathId={activePath?.id} previewId={previewId} quality={quality} motion={motion&&!reduced&&(exploring||!waitForVisitor)} rendering={(visible||exploring)&&pageVisible} labels={labels} root={root} onReady={onReady} onFailure={onFailure} onNear={onNear} onSelect={selectStation}/></Suspense></SceneBoundary>}
         <div className="neural-world-labels">{network.stations.map((n,index)=><button
           type="button" key={n.id}
           ref={node=>{if(node)labels.current.set(n.id,node);else labels.current.delete(n.id);}}
@@ -85,7 +97,7 @@ export default function NeuralHero() {
           onPointerLeave={event=>{if(document.activeElement!==event.currentTarget)setPreviewId(current=>current===n.id?null:current);}}
           onFocus={()=>setPreviewId(n.id)} onBlur={()=>setPreviewId(current=>current===n.id?null:current)}
           onClick={event=>selectStation(n.id,event.currentTarget)} tabIndex={exploring?0:-1}
-          hidden={!exploring&&!['project-churn','credential-python','contact'].includes(n.id)}>
+          hidden={renderer!=='webgl'||(!exploring&&!['project-churn','credential-python','contact'].includes(n.id))}>
           <span className="neural-label-meta" aria-hidden="true"><span className="neural-label-kind">{stationKinds[n.kind]}</span><span className="neural-label-index">{String(index+1).padStart(2,'0')}</span></span>
           <strong className="neural-label-title">{n.label}</strong>
           <span className="neural-label-summary" id={'neural-summary-'+n.id}>{pathNotes.get(n.id)||n.summary}</span>
@@ -94,10 +106,11 @@ export default function NeuralHero() {
         </button>)}{exploring&&<span className="neural-you-marker" aria-hidden="true" ref={node=>{if(node)labels.current.set('signal-marker',node);else labels.current.delete('signal-marker');}}>YOU<span>↓</span></span>}</div>
       </div>
       <div className="neural-vignette" aria-hidden="true"/><div className="neural-grain" aria-hidden="true"/>
-      <div className="neural-opening" hidden={exploring}><p className="neural-eyebrow"><span/> A mind in motion / Giza, Egypt</p><h1 id="heroHeading">Fady<br/>Fawzy<span>.</span></h1><p className="neural-role">{C.profile.focus}</p><p className="neural-intro">A little curiosity.<br/>A lot of connections.<br/><span>Explore the work behind them.</span></p><div className="neural-entry-actions"><button id="enterNetwork" ref={entry} type="button" className="neural-enter" hidden={!enhanced} disabled={renderer==='loading'} onClick={()=>setExploring(true)}><span>{renderer==='loading'?'Opening the field…':'Enter my network'}</span><i aria-hidden="true">↗</i></button><a href="#projects" onClick={event=>{event.preventDefault();documentView('#projects');}}>View portfolio ↓</a></div><a className="neural-cv" href={asset('Fady_Fawzy_CV_2026.pdf')} download>Download CV <span aria-hidden="true">↗</span></a></div>
+      <div className="neural-opening" hidden={exploring}><p className="neural-eyebrow"><span/> A mind in motion / Giza, Egypt</p><h1 id="heroHeading">Fady<br/>Fawzy<span>.</span></h1><p className="neural-role">{C.profile.focus}</p><p className="neural-intro">A little curiosity.<br/>A lot of connections.<br/><span>{C.profile.degree} at Cairo University, class of {C.profile.graduation}. {C.profile.availability}</span></p><div className="neural-entry-actions"><button id="enterNetwork" ref={entry} type="button" className="neural-enter" hidden={!enhanced} onClick={()=>setExploring(true)}><span>Enter my network</span><i aria-hidden="true">↗</i></button><a className="neural-portfolio" href="#projects" onClick={event=>{event.preventDefault();documentView('#projects');}}>View portfolio ↓</a></div><a className="neural-cv" href={asset('Fady_Fawzy_CV_2026.pdf')} download>Download CV <span aria-hidden="true">↗</span></a></div>
       <div className="neural-entry-caption" hidden={exploring}><div><span className="neural-small-label">THE CONNECTIONS BEHIND THE WORK</span><p>Learn. Build. Make it useful.</p></div><span className="neural-field-caption">Interactive map of my work<br/>{projects.length} projects / {C.credentials.length} credentials</span></div>
       <div className="neural-entry-legend sketch-outputs" hidden={exploring}><span className="neural-field-index">FIELD / 001</span>{[['churn','Machine learning'],['nurse','Embedded systems'],['flowchart','Software']].map(([id,label])=><a key={id} href={projects.some(p=>p.id===id)?'#project-'+id:'#projects'}>{label} ↗</a>)}</div>
       {renderer==='fallback'&&<p className="neural-fallback-note" role="status">3D isn’t available here. You can explore the station directory or view the full portfolio.</p>}
+      {exploring&&renderer==='loading'&&<p className="neural-fallback-note" role="status">Loading the 3D field. Every station is already in the directory.</p>}
       {exploring&&<>
         <div className="neural-world-top"><button type="button" className="neural-exit" onClick={exit}>← Exit network</button><div className="neural-world-title"><span>FADY FAWZY</span><strong>The neural field</strong></div><div className="neural-world-tools"><button type="button" aria-pressed={motion&&!reduced} aria-label={motion&&!reduced?'Pause ambient motion':'Enable ambient motion'} onClick={()=>setMotion(value=>!value)} disabled={reduced||renderer==='fallback'}>{motion&&!reduced?'Ⅱ':'▷'}</button><button ref={helpButton} type="button" aria-label="Show exploration controls" aria-expanded={help} onClick={()=>{setHelp(value=>!value);setDirectory(false);}}>?</button><button ref={directoryButton} type="button" className="neural-directory-trigger" aria-label="Open station directory" aria-expanded={directory} aria-controls="neuralDirectory" onClick={()=>{setDirectory(value=>!value);setHelp(false);}}>Stations <span aria-hidden="true">☷</span></button></div></div>
         <div className="neural-layer-strip" aria-label="Network layers">{network.layers.map((layer,index)=><button type="button" key={layer.id} onClick={()=>selectStation(layer.stations[0]?.id)}><span>0{index+1}</span>{layer.label}</button>)}</div>

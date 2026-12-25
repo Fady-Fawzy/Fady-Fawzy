@@ -1,6 +1,6 @@
 // Neural field replaces the previous two-dimensional opening sketch.
 const assert = require('node:assert/strict');
-const { chromium } = require(require.resolve('playwright', { paths: [process.env.PLAYWRIGHT_MODULES || 'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules', process.cwd()] }));
+const { chromium } = require('playwright');
 const fixture = require('./firebase-fixture.cjs');
 const url = (process.env.PORTFOLIO_URL || 'http://127.0.0.1:5505').replace(/\/$/, '')+'/';
 (async()=>{
@@ -13,7 +13,7 @@ const url = (process.env.PORTFOLIO_URL || 'http://127.0.0.1:5505').replace(/\/$/
   await context.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl/.test(type)?null:original.call(this,type,...args);};});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
-  await page.waitForFunction(()=>document.querySelectorAll('[data-project]').length===8);
+  await page.waitForFunction(()=>document.querySelectorAll('[data-project]').length===13);
   await page.locator('#neuralWorld[data-renderer="fallback"]').waitFor();
   await page.locator('[data-filter="software"]').click();
   await page.locator('#enterNetwork').click();
@@ -22,7 +22,7 @@ const url = (process.env.PORTFOLIO_URL || 'http://127.0.0.1:5505').replace(/\/$/
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Show exploration controls',{},{timeout:1500});
   await page.getByRole('button',{name:'Open station directory',exact:true}).click();
-  assert.equal(await page.locator('#neuralDirectory button[data-station]').count(),23);
+  assert.equal(await page.locator('#neuralDirectory button[data-station]').count(),28);
   await page.locator('#neuralDirectory button[data-station="project-churn"]').click();
   await page.getByRole('button',{name:'04 Serve',exact:true}).click();
   assert.match(await page.locator('#neuralInspector').innerText(),/FastAPI/);

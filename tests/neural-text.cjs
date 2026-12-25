@@ -1,16 +1,15 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {chromium}=require(require.resolve('playwright',{paths:[process.env.PLAYWRIGHT_MODULES||'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules',process.cwd()]}));
+const {chromium}=require('playwright');
 const url=(process.env.PORTFOLIO_URL||'http://127.0.0.1:5505').replace(/\/$/,'')+'/';
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,args:require('./support/webgl.cjs').webgl});
  try{
   fs.mkdirSync('.qa/neural-text',{recursive:true});
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   await context.route('**/*',r=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(r.request().url())?r.abort():r.continue());
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(url);await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});
-  await page.locator('#enterNetwork').click();
+  await page.goto(url);await page.locator('#enterNetwork').click();await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});
   await page.waitForFunction(()=>Number(document.getElementById('neuralWorld').dataset.frames)>=40);
   const title=page.locator('.neural-station-label:visible strong').first();
   assert.ok(await title.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=14,'Floating station titles must be readable at 14px or larger');

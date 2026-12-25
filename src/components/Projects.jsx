@@ -1,8 +1,8 @@
 import { usePortfolio } from '../PortfolioContext';
 import { ExternalLink, SectionHeading } from './Shared';
-const categories={ai:'AI & data',embedded:'Embedded / hardware',software:'Software / C++',design:'Design / research'};
+const categories={ai:'AI & data',embedded:'Embedded / hardware',software:'Software',design:'Design / research'};
 function Links({ project }) {
-  return <div className="project-links">{project.repoLink?<ExternalLink href={project.repoLink}>View source ↗</ExternalLink>:null}{project.mediaLink?<ExternalLink href={project.mediaLink}>View project media ↗</ExternalLink>:null}{!project.repoLink&&!project.mediaLink?<span className="source-unavailable">Source link not supplied</span>:null}</div>;
+  return <div className="project-links">{project.repoLink?<ExternalLink href={project.repoLink}>View source ↗</ExternalLink>:null}{project.mediaLink?<ExternalLink href={project.mediaLink}>View project media ↗</ExternalLink>:null}{!project.repoLink&&!project.mediaLink?<span className="source-unavailable">{project.sourceNote||'No public repository'}</span>:null}</div>;
 }
 function Pipeline() {
   const { C, stage, setStage, enhanced } = usePortfolio(), item=C.stages[stage];
@@ -20,17 +20,20 @@ function Notes({ project }) { return <details className="project-notes"><summary
 function RobotSketch() {
   return <figure className="robot-schematic"><figcaption className="utility">SYSTEM SKETCH / STM32</figcaption><div className="sensor-row"><span>Heart rate / SpO₂</span><span>IV / pressure</span></div><div className="bus-line"><span>I2C · SPI · ADC</span></div><div className="mcu-block"><span className="utility">REGISTER LEVEL</span><strong>STM32</strong><small>ARM Thumb-2 Assembly</small></div><div className="bus-line"><span>UART · PWM · interrupts</span></div><div className="sensor-row"><span>TFT / Bluetooth</span><span>RFID / navigation</span></div><p className="handwritten">No HAL. No shortcuts.</p></figure>;
 }
+const flows={flowchart:['start','condition?','C++'],waste:['photo','ResNet18','glass'],inventory:['question','tool call','SQLite']};
+const kickers={churn:'Machine learning / training to inference',nurse:'Embedded / from the registers up',waste:'Computer vision / PyTorch',inventory:'AI assistant / tool calling',flowchart:'Software / C++',restaurant:'Software / C++'};
 function SoftwareSketch({ id }) {
-  return <div className="software-art" aria-hidden="true">{id==='flowchart'?<><span className="flow-node">start</span><span>→</span><span className="flow-node flow-decision">condition?</span><span>→</span><span className="flow-node">C++</span></>:<div className="queue-art">{['dine-in','takeaway','delivery'].map(name=><div className="queue-lane" key={name}><span className="queue-label">{name}</span>{[0,1,2,3].map(i=><span key={i} className="queue-slot"/>)}</div>)}</div>}</div>;
+  const flow=flows[id];
+  return <div className="software-art" aria-hidden="true">{flow?<><span className="flow-node">{flow[0]}</span><span>→</span><span className="flow-node flow-decision">{flow[1]}</span><span>→</span><span className="flow-node">{flow[2]}</span></>:<div className="queue-art">{['dine-in','takeaway','delivery'].map(name=><div className="queue-lane" key={name}><span className="queue-label">{name}</span>{[0,1,2,3].map(i=><span key={i} className="queue-slot"/>)}</div>)}</div>}</div>;
 }
 function Project({ project:p }) {
   const { filter, match } = usePortfolio();
-  const feature=p.id==='churn'||p.id==='nurse',software=p.id==='flowchart'||p.id==='restaurant';
+  const feature=p.id==='churn'||p.id==='nurse',software=p.id==='restaurant'||p.id in flows;
   const id='project-'+p.id.replace(/[^a-zA-Z0-9_-]/g,'-');
-  const kicker=<div className="project-kicker"><span>{p.id==='churn'?'Machine learning / training to inference':p.id==='nurse'?'Embedded / from the registers up':categories[p.category]}</span><span>{p.year}</span></div>;
+  const kicker=<div className="project-kicker"><span>{kickers[p.id]||categories[p.category]}</span><span>{p.year}</span></div>;
   const body=<><h3>{p.title}</h3><p>{p.description}</p>{p.id==='churn'?<><div className="churn-metrics"><div><strong>~77<span>%</span></strong><small>validation accuracy</small></div><div><strong>~0.80</strong><small>ROC-AUC</small></div></div><p className="metric-note">Reported validation results · threshold tuned</p></>:null}{p.id==='nurse'?<ul className="project-detail-list">{p.details.map(text=><li key={text}>{text}</li>)}</ul>:null}<p className="project-tools">{p.tags.join(' / ')}</p><Links project={p}/></>;
   return <article id={id} data-project={p.id} data-category={p.category} data-evidence-match={match('#'+id)} tabIndex={-1} hidden={filter!=='all'&&p.category!==filter} className={feature?'project-feature '+p.id+'-project':software?'software-project':'project-entry'}>
-    {p.id==='churn'?<>{kicker}<div className="churn-spread"><div className="project-story">{body}</div><Pipeline/></div><Notes project={p}/></>:p.id==='nurse'?<>{kicker}<div className="nurse-spread"><RobotSketch/><div className="project-story">{body}</div></div></>:software?<>{kicker}<SoftwareSketch id={p.id}/>{body}<Notes project={p}/></>:<><div className="entry-symbol" aria-hidden="true">{{alu:'⊞',lampshade:'☼',sdg:'↗'}[p.id]||'{ }'}</div><div className="entry-content">{kicker}{body}</div></>}
+    {p.id==='churn'?<>{kicker}<div className="churn-spread"><div className="project-story">{body}</div><Pipeline/></div><Notes project={p}/></>:p.id==='nurse'?<>{kicker}<div className="nurse-spread"><RobotSketch/><div className="project-story">{body}</div></div></>:software?<>{kicker}<SoftwareSketch id={p.id}/>{body}<Notes project={p}/></>:<><div className="entry-symbol" aria-hidden="true">{{wasla:'▤',mockmate:'❝',medbyte:'≈',alu:'⊞',lampshade:'☼',sdg:'↗'}[p.id]||'{ }'}</div><div className="entry-content">{kicker}{body}</div></>}
   </article>;
 }
 export default function Projects() {

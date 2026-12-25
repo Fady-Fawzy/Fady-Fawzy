@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { chromium } = require(require.resolve('playwright', { paths: [process.env.PLAYWRIGHT_MODULES || 'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules', process.cwd()] }));
+const { chromium } = require('playwright');
 const fixture = require('./firebase-fixture.cjs');
 const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
 let passed = 0;

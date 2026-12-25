@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { chromium } = require(require.resolve('playwright', { paths: [process.env.PLAYWRIGHT_MODULES || 'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules', process.cwd()] }));
+const { chromium } = require('playwright');
 const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
 const out = path.join(__dirname, '..', '.qa');
 fs.mkdirSync(out, { recursive: true });
@@ -52,9 +52,9 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
       await page.locator('[data-filter="embedded"]').click();
       assert.equal(await page.locator('[data-project]:visible').count(), 2);
       await page.locator('[data-filter="ai"]').click();
-      assert.equal(await page.locator('[data-project]:visible').count(), 1);
+      assert.equal(await page.locator('[data-project]:visible').count(), 3);
       await page.locator('[data-filter="all"]').click();
-      assert.equal(await page.locator('[data-project]:visible').count(), 7);
+      assert.equal(await page.locator('[data-project]:visible').count(), 12);
     });
     await check('terminal command input is inert text', async () => {
       await page.locator('body').click({ position: { x: 4, y: 4 } });

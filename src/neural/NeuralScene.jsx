@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { moveSignal, nearestStation, evidencePathView } from './model.mjs';
+import { moveSignal, nearestStation, evidencePathView, isSoftwareRenderer } from './model.mjs';
 import { resolveQuality } from './art.mjs';
 import NeuralSculptures from './NeuralSculptures';
 import { StudioEnvironment, StudioFinish, Atmosphere } from './StudioLighting';
@@ -139,7 +139,7 @@ function Rig({ controller, network, exploring, selected, pathId, previewId, moti
     const canvasRect=gl.domElement.getBoundingClientRect();
     const blocks=exploring?[...root.current.querySelectorAll('.neural-path-explorer:not([hidden]),.neural-path-story:not([hidden])')].map(node=>{const r=node.getBoundingClientRect();return {left:r.left-canvasRect.left-8,right:r.right-canvasRect.left+8,top:r.top-canvasRect.top-8,bottom:r.bottom-canvasRect.top+8};}):[];
     occupied.current.push(...blocks);
-    for(const {station,x,y,z,width,height} of placements){
+    for(const {station,x,y,z,width,height,distance} of placements){
       const element=labels.current.get(station.id);if(!element)continue;
       const halfWidth=width/2;
       const right=exploring&&selected&&size.width>900?bounds.current.width-(bounds.current.width<=1100?395:440):bounds.current.width-16;
@@ -156,6 +156,13 @@ function Rig({ controller, network, exploring, selected, pathId, previewId, moti
       const screenX=labelX+bounds.current.left, top=exploring?(size.height<=650?80:bounds.current.width<=700?135:150):70;
       const show=allowed&&!overlaps&&z<1&&z>-1&&labelX>halfWidth+8&&labelX<size.width-halfWidth-8&&screenX-halfWidth>(exploring?16:480)&&screenX+halfWidth<right&&labelY>top+height&&labelY<size.height-(exploring?(size.height<=650?120:210):150);
       if(show)occupied.current.push(rect);
+      // Other names may not cover the signature sculpture itself.
+      if(exploring&&station.id==='project-churn'&&z<1){
+        const body=station.radius*.85*size.height/(2*Math.sqrt(distance)*Math.tan(camera.fov*Math.PI/360));
+        projection.current.set(...station.position).project(camera);
+        const centerX=(projection.current.x*.5+.5)*size.width,centerY=(-projection.current.y*.5+.5)*size.height;
+        occupied.current.push({left:centerX-body,right:centerX+body,top:centerY-body,bottom:centerY+body});
+      }
       element.style.transform=`translate3d(${labelX}px,${labelY}px,0) translate(-50%,-100%)`;
       element.style.display=show?'':'none';element.style.visibility=show?'visible':'hidden';
       element.style.opacity=show?'1':'0';
@@ -182,9 +189,7 @@ export default function NeuralScene(props) {
   useEffect(()=>{props.root.current?.setAttribute('data-quality',quality);},[props.root,quality]);
   useEffect(()=>()=>listener.current?.(),[]);
   return <Canvas aria-hidden="true" camera={{position:[24,17,32],fov:46,near:.1,far:180}} dpr={lowPower ? .85 : [1,innerWidth<650?1.15:1.5]} frameloop={props.rendering?'demand':'never'} gl={{antialias:true,alpha:false,powerPreference:'high-performance',toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.1}} onCreated={({gl})=>{
-    const context=gl.getContext(), debug=context.getExtension('WEBGL_debug_renderer_info');
-    const software=debug&&/swiftshader|llvmpipe|software/i.test(context.getParameter(debug.UNMASKED_RENDERER_WEBGL));
-    setSoftware(!!software);
+    setSoftware(isSoftwareRenderer(gl.getContext()));
     gl.setClearColor('#070f16');const canvas=gl.domElement;
     const lost=event=>{event.preventDefault();props.onFailure();};canvas.addEventListener('webglcontextlost',lost);listener.current=()=>canvas.removeEventListener('webglcontextlost',lost);
   }}><Field {...props} lowPower={lowPower} onSlow={()=>setSlow(true)}/></Canvas>;

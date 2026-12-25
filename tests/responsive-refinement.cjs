@@ -1,11 +1,11 @@
 // Actual public/admin browser states at every requested width, with isolated service writes.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { chromium } = require(require.resolve('playwright', { paths: [process.env.PLAYWRIGHT_MODULES || 'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules', process.cwd()] }));
+const { chromium } = require('playwright');
 const fixture = require('./firebase-fixture.cjs');
 const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
 const out = path.join(__dirname,'..','.qa','second-pass'); fs.mkdirSync(out,{recursive:true});
 const widths = [1440,1280,1024,768,430,390,360];
-const report = [];
+const report = [], surface = process.env.SURFACE || 'all'; // public, admin, or all
 async function settle(page) { await page.evaluate(async()=>{ document.body.offsetHeight; await Promise.allSettled(document.getAnimations().map(animation=>animation.finished)); }); }
 async function setTheme(page,theme,button) { if (await page.locator('html').getAttribute('data-theme')!==theme) await page.locator(button).click(); await settle(page); }
 async function audit(page, scope, caption) {
@@ -27,9 +27,11 @@ async function audit(page, scope, caption) {
 (async()=>{
   const browser=await chromium.launch({headless:true});
   try {
+    const errors=[];
+    if(surface!=='admin') {
     const publicContext=await browser.newContext({reducedMotion:'reduce'});
     await publicContext.route('**/*',route=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(route.request().url())?route.abort():route.continue());
-    const page=await publicContext.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+    const page=await publicContext.newPage(); page.on('pageerror',error=>errors.push(error.message));
     await page.goto(url.replace(/\/$/, '') + '/'); await page.locator('#credentials').scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>[...document.querySelectorAll('#credentialShelf img')].every(img=>img.complete&&img.naturalWidth));
     for(const theme of ['light','dark']) for(const width of widths) {
@@ -52,6 +54,9 @@ async function audit(page, scope, caption) {
       await audit(page,'#devTerminal',caption+' terminal'); await page.screenshot({path:path.join(out,caption+'-terminal.png')}); await page.keyboard.press('Escape');
       report.push({surface:'public',theme,width,result:'passed'}); console.log('PASS '+caption+' / sections, navigation, viewer, terminal');
     }
+    await publicContext.close();
+    }
+    if(surface!=='public') {
     const adminContext=await browser.newContext({reducedMotion:'reduce'});
     await adminContext.route('**/*',route=>/firebase.*compat|firestore.googleapis|sweetalert2/.test(route.request().url())?route.abort():route.continue());
     await adminContext.addInitScript(fixture);
@@ -71,15 +76,16 @@ async function audit(page, scope, caption) {
       const caption='admin-'+theme+'-'+width;
       await audit(admin,'#dashboardWrapper',caption);
       const records=admin.locator(width<901?'#projectRecords [data-record]':'#projectsTableBody tr');
-      assert.equal(await records.count(),8);
+      assert.equal(await records.count(),13);
       assert.ok(await records.first().getByText('Customer Churn Prediction System',{exact:true}).isVisible());
       await admin.screenshot({path:path.join(out,caption+'-full.png'),fullPage:true}); await admin.screenshot({path:path.join(out,caption+'-opening.png')});
       await admin.locator('#addProjectBtn').click(); await audit(admin,'#projectFormContainer',caption+' project form'); await admin.locator('#projectFormContainer').screenshot({path:path.join(out,caption+'-project-form.png')}); await admin.locator('#cancelProjectBtn').click();
       for(const tab of ['stats','skills','subscribers']) { await admin.locator('[data-tab="'+tab+'"]').click(); await audit(admin,'#tab-'+tab,caption+' '+tab); await admin.locator('#tab-'+tab).screenshot({path:path.join(out,caption+'-'+tab+'.png')}); }
       report.push({surface:'admin',theme,width,result:'passed'}); console.log('PASS '+caption+' / inventory, forms, academic records, skills, subscribers');
     }
-    assert.deepEqual(errors,[]); fs.writeFileSync(path.join(out,'matrix.json'),JSON.stringify(report,null,2));
+    await adminContext.close();
+    }
+    assert.deepEqual(errors,[]); fs.writeFileSync(path.join(out,'matrix-'+surface+'.json'),JSON.stringify(report,null,2));
     console.log(report.length+' public/admin viewport-theme combinations passed. No runtime exceptions.');
-    await publicContext.close(); await adminContext.close();
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

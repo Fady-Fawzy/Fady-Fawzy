@@ -16,6 +16,7 @@
     university: 'Cairo University — Faculty of Engineering',
     degree: 'B.Sc. Computer Engineering', graduation: '2029',
     focus: 'Aspiring Machine Learning Engineer',
+    availability: 'Open to machine learning, AI, and software internships.',
     academic: { department: { gpa: '3.88', rank: '1st' }, preparatory: { gpa: '3.94', rank: '3rd' } }
   };
   const projects = [
@@ -24,6 +25,16 @@
       tags: ['Python', 'Pandas', 'Scikit-learn', 'FastAPI'],
       repoLink: 'https://github.com/Fady-Fawzy/Customer-Churn-Prediction-System',
       details: ['ColumnTransformer keeps preprocessing inside the training pipeline to prevent data leakage.', 'Compared Logistic Regression, Decision Trees, and Random Forests with GridSearchCV.', 'Approximately 77% validation accuracy and 0.80 ROC-AUC; threshold tuning changes the classification trade-off.', 'FastAPI serves probabilistic churn-risk scores, batch CSV predictions, and interactive API documentation.'] },
+    { id: 'waste', title: 'Waste Classification', category: 'ai', year: '2026', icon: 'image',
+      description: 'Upload a photo and get back one of ten waste categories. A ResNet18 model, fine-tuned in PyTorch and served through FastAPI with a browser upload page.',
+      tags: ['PyTorch', 'ResNet18', 'FastAPI', 'Computer vision'],
+      repoLink: 'https://github.com/Fady-Fawzy/Waste-Classification-System-ComputerVision',
+      details: ['Started from an ImageNet-pretrained ResNet18, replaced the classification head, then fine-tuned the last residual block.', '90.97% test accuracy on 1,839 images and 0.90 macro F1, as saved in the training notebook.', 'Rejects unreadable uploads, deletes temporary files, and falls back to CPU when no GPU is available.', 'Tests cover upload validation, cleanup, and real CPU inference.'] },
+    { id: 'inventory', title: 'CURT Inventory Assistant', category: 'ai', year: '2026', icon: 'message-square',
+      description: 'Ask where a Formula Student part is and how many are left. A rule-based assistant and an LLM assistant answer from the same SQLite inventory.',
+      tags: ['Python', 'FastAPI', 'LLM tool calling', 'SQLite'],
+      repoLink: 'https://github.com/Fady-Fawzy/CURT_Final_Submission_Groq',
+      details: ['The language model can only request three approved functions. FastAPI checks each request before running it, and the model never touches the database directly.', 'The rule-based mode handles unknown, ambiguous, and slightly misspelled part names.', 'Streamlit chat and inventory table, with tests that mock the model provider.'] },
     { id: 'nurse', title: 'Smart Nurse Robot', category: 'embedded', year: '2026', icon: 'cpu',
       description: 'A medical assistant built on STM32 in pure bare-metal ARM Thumb-2 Assembly. Every peripheral driver starts at the register level, without HAL or vendor libraries.',
       tags: ['STM32', 'ARM Thumb-2', 'Bare-metal'], repoLink: 'https://github.com/Fady-Fawzy/Nurse-Robot-',
@@ -34,24 +45,36 @@
       details: ['Flowchart editing with copy/paste and undo/redo.', 'Modular block connectors, validation, simulation, and automatic C++ code generation.'] },
     { id: 'restaurant', title: 'Restaurant Management System', category: 'software', year: '2026', icon: 'coffee',
       description: 'An event-driven C++ simulation of a restaurant in motion. Custom data structures and scheduling algorithms assign dine-in, takeaway, and delivery orders to the right resources.',
-      tags: ['C++', 'Data structures', 'Scheduling'], repoLink: 'https://github.com/FadyAshraf00/Restaurant-management-system',
+      tags: ['C++', 'Data structures', 'Scheduling'], repoLink: 'https://github.com/Fady-Fawzy/Restaurant-management-system-master',
       details: ['Models dine-in, takeaway, and delivery order cycles.', 'Dynamically assigns orders to chefs, tables, and delivery couriers.'] },
+    { id: 'wasla', title: 'WASLA — Construction Management', aliases: ['WASLA'], category: 'software', year: '2026', icon: 'layers',
+      description: 'A team-built management system for a construction company: React on the front, a TypeScript API behind it, and a 29-table PostgreSQL database.',
+      tags: ['React', 'TypeScript', 'Express', 'PostgreSQL'], repoLink: '', sourceNote: 'Team project · private repository',
+      details: ['React front end with a Node.js and Express 5 back end in TypeScript.', '29-table PostgreSQL schema with Drizzle ORM migrations.'] },
+    { id: 'mockmate', title: 'MockMate', category: 'software', year: '2026', icon: 'mic',
+      description: 'A Flutter app for practicing job interviews in English, Arabic, and Tech-Arabish, built with a team for the CU AI Nexus competition. The core app flow works; live AI interviews are in progress.',
+      tags: ['Flutter', 'Dart', 'Team project'], repoLink: 'https://github.com/Fady-Fawzy/Ai-Nexus',
+      details: ['Sign-in, four-step onboarding, and a personalized home dashboard with local persistence.', 'Feature-first structure with domain services and repositories, plus unit and widget tests.'] },
+    { id: 'medbyte', title: 'MedByte — SVD RAM Defender', aliases: ['MedByte'], category: 'software', year: '2026', icon: 'grid',
+      description: 'A browser game and visualizer about trading memory for accuracy. Choose which simulated pages to compress, then see what low-rank SVD does to a matrix.',
+      tags: ['JavaScript', 'SVD', 'Canvas'], repoLink: 'https://github.com/Fady-Fawzy/MedByte',
+      details: ['Approximate truncated SVD using power iteration and deflation, with reconstruction error and storage ratio.', 'An educational simulation: it does not compress real memory. Tests cover the numerical helpers.'] },
     { id: 'alu', title: 'FPGA 2-Phase ALU Logic Design', aliases: ['FPGA ALU Logic Design'], category: 'embedded', year: '2025', icon: 'zap',
       description: 'A Verilog HDL arithmetic and logic unit on the DE1-SoC FPGA. Arithmetic, logic, BCD-to-Excess-3 conversion, and registered outputs, verified in ModelSim.',
-      tags: ['Verilog HDL', 'DE1-SoC', 'ModelSim'], repoLink: '', details: ['Two-phase logic design with registered outputs.', 'Designed, simulated, and synthesized for the FPGA board.'] },
+      tags: ['Verilog HDL', 'DE1-SoC', 'ModelSim'], repoLink: '', sourceNote: 'Academic project', details: ['Two-phase logic design with registered outputs.', 'Designed, simulated, and synthesized for the FPGA board.'] },
     { id: 'lampshade', title: 'Sustainable Innovative Lampshade', aliases: ['Innovative Lampshade Project'], category: 'design', year: '2026', icon: 'sun',
       description: 'Recycled PVC, a useful object, and a lesson in leading a team. Our circular-economy design earned 3rd place and became a permanent department showcase model.',
       tags: ['Recycled PVC', 'Team leadership', 'Sustainable design'], repoLink: '',
       mediaLink: 'https://drive.google.com/drive/folders/101Fc_amTn_u18cCD_XIGu91pwlinP-0Y', details: ['Team-led sustainable design using recycled PVC materials.', '3rd place; selected by the department head as a permanent showcase model.'] },
     { id: 'sdg', title: 'SDG 9 Research & Keynote Presentation', aliases: ['SDG 9 — Industry & Innovation'], category: 'design', year: '2025', icon: 'globe',
       description: 'Research into industry, innovation, and sustainable infrastructure. Led the team, prepared the presentation, and delivered the keynote.',
-      tags: ['Research', 'Public speaking', 'SDG 9'], repoLink: '', details: ['Team research on UN Sustainable Development Goal 9.', 'Keynote presentation on technical innovation in sustainable infrastructure.'] }
+      tags: ['Research', 'Public speaking', 'SDG 9'], repoLink: '', sourceNote: 'Team research', details: ['Team research on UN Sustainable Development Goal 9.', 'Keynote presentation on technical innovation in sustainable infrastructure.'] }
   ];
   const skills = {
-    languages: ['C', 'C++', 'Python', 'JavaScript', 'HTML5', 'CSS3', 'SQL', 'Verilog HDL', 'ARM Thumb-2 Assembly'],
-    data: ['Scikit-learn', 'Pandas', 'NumPy', 'EDA', 'Model Evaluation', 'Hyperparameter Tuning'],
-    embedded: ['FastAPI', 'REST APIs', 'Bare-Metal STM32', 'UART', 'SPI', 'I2C', 'ADC', 'PWM'],
-    tools: ['Git', 'GitHub', 'VS Code', 'Keil µVision', 'ModelSim', 'Power BI', 'AutoCAD'],
+    languages: ['C', 'C++', 'Python', 'JavaScript', 'TypeScript', 'Dart', 'HTML5', 'CSS3', 'SQL', 'Verilog HDL', 'ARM Thumb-2 Assembly'],
+    data: ['Scikit-learn', 'PyTorch', 'Pandas', 'NumPy', 'EDA', 'Model Evaluation', 'Hyperparameter Tuning'],
+    embedded: ['FastAPI', 'REST APIs', 'Node.js', 'Express', 'PostgreSQL', 'SQLite', 'Bare-Metal STM32', 'UART', 'SPI', 'I2C', 'ADC', 'PWM'],
+    tools: ['Git', 'GitHub', 'GitHub Actions', 'React', 'Flutter', 'Streamlit', 'CMake', 'VS Code', 'Keil µVision', 'ModelSim', 'Power BI', 'AutoCAD'],
     soft: ['Technical Leadership', 'Adaptability', 'Cross-Functional Teamwork', 'Public Speaking', 'Problem Solving']
   };
   const experience = [
@@ -102,6 +125,11 @@
       { kind: 'experience', id: 'depi-experience', note: 'Data models · DAX · analytical reports' },
       { kind: 'credential', id: 'depi', note: 'Completed Microsoft Power BI Specialist program' }
     ] },
+    { id: 'fastapi', label: 'FastAPI', summary: 'A model becomes useful once something can call it.', refs: [
+      { kind: 'project', id: 'churn', note: 'Single and batch churn predictions' },
+      { kind: 'project', id: 'waste', note: 'Photo in, waste category out' },
+      { kind: 'project', id: 'inventory', note: 'Checked tool calls between an LLM and SQLite' }
+    ] },
     { id: 'verilog', label: 'Verilog', summary: 'Logic with registered outputs, tested in ModelSim.', refs: [
       { kind: 'project', id: 'alu', note: 'DE1-SoC · arithmetic / logic · BCD conversion' }
     ] }
@@ -150,7 +178,7 @@
       details: Array.isArray(record.details) ? list(record.details, 1000) : fallback.details || [],
       icon: /^[a-z-]+$/.test(record.icon || '') ? record.icon : 'folder',
       repoLink: repositoryURL(record.repoLink) || (record.repoLink === '' ? '' : fallback.repoLink || ''),
-      mediaLink: safeURL(record.mediaLink) || fallback.mediaLink || ''
+      mediaLink: safeURL(record.mediaLink) || (record.mediaLink === '' ? '' : fallback.mediaLink || '')
     };
   }
   function mergeProjects(records = []) {

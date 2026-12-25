@@ -5,7 +5,11 @@ export const LAYERS = [
   { id: 'build', label: 'Building', subtitle: 'Ideas, made useful', x: 7, color: '#b5f3dd' },
   { id: 'connect', label: 'Connecting', subtitle: 'What comes next', x: 22, color: '#c3d9ff' },
 ];
-const shortNames = { churn: 'Churn prediction', nurse: 'Nurse robot', flowchart: 'Flowchart studio', restaurant: 'Restaurant systems', alu: 'FPGA logic', lampshade: 'Circular design', sdg: 'SDG 9 research', atr: 'ATR internship', ml: 'Machine learning', python: 'Python foundations', fcc: 'Data analysis', depi: 'Power BI', 'depi-leader': 'Team leadership', 'ml-internship': 'ML in the field', 'depi-experience': 'Data & leadership', 'research-experience': 'Memory research', 'ieee-experience': 'IEEE CUSB', 'electrical-experience': 'Electrical systems', 'production-experience': 'Production floor' };
+const shortNames = { churn: 'Churn prediction', waste: 'Waste vision', inventory: 'Inventory assistant', wasla: 'WASLA', mockmate: 'MockMate', medbyte: 'MedByte SVD', nurse: 'Nurse robot', flowchart: 'Flowchart studio', restaurant: 'Restaurant systems', alu: 'FPGA logic', lampshade: 'Circular design', sdg: 'SDG 9 research', atr: 'ATR internship', ml: 'Machine learning', python: 'Python foundations', fcc: 'Data analysis', depi: 'Power BI', 'depi-leader': 'Team leadership', 'ml-internship': 'ML in the field', 'depi-experience': 'Data & leadership', 'research-experience': 'Memory research', 'ieee-experience': 'IEEE CUSB', 'electrical-experience': 'Electrical systems', 'production-experience': 'Production floor' };
+export function isSoftwareRenderer(context) {
+  const info = context.getExtension('WEBGL_debug_renderer_info');
+  return !!info && /swiftshader|llvmpipe|software|basic render/i.test(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
+}
 const safeId = value => String(value).replace(/[^a-zA-Z0-9_-]/g, '-');
 export function movementKey(event) {
   return /^Key[WASDE]$/.test(event.code || '') ? event.code.slice(3).toLowerCase() : (event.key || '').toLowerCase();
@@ -21,10 +25,16 @@ export function buildNetwork(content, projects) {
     const signature=group.findIndex(n=>n.id==='project-churn'), center=Math.floor(group.length/2);
     const rank=originalIndex-(originalIndex>signature?1:0);
     const index=signature<0?originalIndex:originalIndex===signature?center:rank+(rank>=center?1:0);
+    // Long layers use two columns. The signature project stands alone between them, with room in front of it.
+    const long=group.length>8, step=index-center, reach=Math.abs(step);
+    const offsetX=!long?Math.sin(index * 2.1 + layer) * 1.8:signature>=0&&!step?0:index%2?4.2:-4.2;
+    const depth=long&&signature>=0
+      ? Math.sign(step)*(reach?6+(reach-1)*Math.min(2.2,11/Math.max(1,center-1)):0)
+      : (index - (group.length - 1) / 2) * Math.min(5.6, 33 / Math.max(1, group.length - 1));
     return ({
     ...entry, recordId: entry.record?.id || entry.id, layer, color: LAYERS[layer].color,
     summary: entry.record?.description || entry.record?.subject || entry.record?.company || ({about:'Computer Engineering student, working toward Machine Learning.',skills:'Tools connected to projects, fieldwork and learning.',contact:'Ideas, opportunities and projects. Start a conversation.'}[entry.kind] || ''),
-    position: [LAYERS[layer].x + Math.sin(index * 2.1 + layer) * 1.8, 1.4 + Math.sin(index * 1.7 + layer) * 1.35, (index - (group.length - 1) / 2) * Math.min(5.6, 33 / Math.max(1, group.length - 1))],
+    position: [LAYERS[layer].x + offsetX, 1.4 + Math.sin(index * 1.7 + layer) * 1.35, depth],
     radius: entry.id === 'project-churn' ? 2.4 : entry.id === 'contact' ? 1.08 : .82 + (index % 3) * .1,
   });}));
   const edges = [], seen = new Map();

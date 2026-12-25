@@ -10,6 +10,7 @@
     "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5506 --strictPort",
     "test": "node --test tests/content.test.js tests/neural-model.test.mjs tests/neural-art.test.mjs",
+    "test:browser": "node scripts/run-browser-checks.mjs",
     "test:react": "node tests/react-migration.cjs",
     "test:neural": "node tests/neural-browser.cjs",
     "test:studio": "node tests/neural-studio.cjs",
@@ -24,7 +25,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.1.2",
-    "vite": "8.3.4"
+    "playwright": "1.62.1",
+    "vite": "8.3.8"
   },
   "engines": {
     "node": ">=22.12.0"

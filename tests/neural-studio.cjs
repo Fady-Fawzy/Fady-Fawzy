@@ -1,17 +1,16 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {chromium}=require(require.resolve('playwright',{paths:[process.env.PLAYWRIGHT_MODULES||'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules',process.cwd()]}));
+const {chromium}=require('playwright');
 const url=(process.env.PORTFOLIO_URL||'http://127.0.0.1:5505').replace(/\/$/,'')+'/';
 (async()=>{
   const THREE=await import('three');
-  const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const browser=await chromium.launch({headless:true,args:require('./support/webgl.cjs').webgl});
   try{
     const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
     await context.route('**/*',r=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(r.request().url())?r.abort():r.continue());
     const page=await context.newPage(), errors=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|hydration|React error/i.test(m.text()))errors.push(m.text());});
-    await page.goto(url);await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});
-    await page.locator('#enterNetwork').click();await page.getByRole('button',{name:'Show exploration controls',exact:true}).click();
+    await page.goto(url);await page.locator('#enterNetwork').click();await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});await page.getByRole('button',{name:'Show exploration controls',exact:true}).click();
     const select=page.getByLabel('Graphics quality',{exact:true});
     await select.focus();await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!document.querySelector('.neural-help'),{},{timeout:2500});

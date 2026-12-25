@@ -2,9 +2,9 @@
 
 A React + Vite portfolio with a freely explorable three-dimensional neural field, built around Fady’s actual ML projects, fieldwork and credentials. Procedural geometry, a controllable signal, camera travel, luminous synapses and real HTML content connect the visual experience to the work.
 
-## Current state — 12 October 2026
+The site lives on `feat/react-portfolio` and has not been deployed: the published page still serves the older static version from `main`. The version before React is kept on [checkpoint/portfolio-before-react-2026-10-12](https://github.com/Fady-Fawzy/Fady-Fawzy/tree/checkpoint/portfolio-before-react-2026-10-12).
 
-The verified pre-React checkpoint was committed as `591b59bf5062b7ca98ce50284e8a9c5d8a38a327` and uploaded to [checkpoint/portfolio-before-react-2026-10-12](https://github.com/Fady-Fawzy/Fady-Fawzy/tree/checkpoint/portfolio-before-react-2026-10-12). Remote `main` had newer profile README commits and was preserved. The React migration is uncommitted on local `feat/react-portfolio`; it has not been uploaded or deployed.
+`README.md` in the root is the GitHub profile page, because this repository has the same name as the account. Keep project documentation here instead.
 
 React owns the entire public component tree and interactions. `app.js` and `workbench.js` remain as historical source and are **not loaded** by the public page. The admin portal remains independent vanilla JavaScript with its existing authentication and data behavior.
 
@@ -13,7 +13,6 @@ React owns the entire public component tree and interactions. `app.js` and `work
 Use Node.js 24 (minimum 22.12) and npm:
 
 ```powershell
-cd 'C:\Users\PC\Desktop\Fady Fawzy\Fady-Fawzy'
 npm ci
 npm run dev
 ```
@@ -43,7 +42,7 @@ The studio pass uses physical materials, a locally generated RoomEnvironment/PMR
 
 Floating station names use the existing Bricolage display face at 16 px (14 px on mobile), with two-line titles, a colored category, a station index, restrained glass panels and a connector pin. Full accessible names and tooltips preserve long station labels. Hover, keyboard focus, nearby and selected states stay distinct. Conservative projection bounds include the enlarged title and connector, reserve room for the HUD/details and prevent label overlap. Details, directory, world heading and pipeline controls also use a clearer type hierarchy; no new fonts or production dependencies were added.
 
-If WebGL is unavailable or lost, a static field and working station directory remain; movement/camera controls are hidden. Built HTML also retains the complete readable portfolio without JavaScript. Existing Firebase/authentication/admin, canonical content, original artwork and forms were preserved.
+Devices without a GPU, and data-saver connections, keep the drawn map and download the 3D code only when the visitor enters. If WebGL is unavailable or lost, a static field and working station directory remain; movement/camera controls are hidden. Built HTML also retains the complete readable portfolio without JavaScript. Existing Firebase/authentication/admin, canonical content, original artwork and forms were preserved.
 
 ### Neural implementation map
 
@@ -87,42 +86,24 @@ Edit content in `portfolio-content.js` and run `npm run build`. `node scripts/sy
 The existing defensive data contract is preserved:
 
 - Unversioned cloud statistics cannot replace corrected academic facts. Department GPA/rank and preparatory GPA/rank remain separate. `stats/summary` supports `schemaVersion: 2` with `department` and `preparatory` objects. Project counts derive from visible projects.
-- Canonical IDs are `churn`, `nurse`, `flowchart`, `restaurant`, `alu`, `lampshade`, `sdg`. Version 2 owner edits can override defaults; legacy aliases contribute safe links. Unknown custom projects remain visible. Invalid links/markup are treated defensively.
+- Canonical IDs are `churn`, `waste`, `inventory`, `nurse`, `flowchart`, `restaurant`, `wasla`, `mockmate`, `medbyte`, `alu`, `lampshade`, `sdg`. Version 2 owner edits can override defaults; legacy aliases contribute safe links. Unknown custom projects remain visible. Invalid links/markup are treated defensively.
 - Admin saves preserve unrelated fields. Archive/Restore hides and restores canonical projects; custom records retain explicit permanent deletion. Add Missing Defaults only inserts absent records and is idempotent.
 - Skills support `languages`, `tools`, `soft`, `data`, `embedded`, with legacy alias normalization.
 - Firebase configuration/authentication were preserved. No production documents or security rules were changed. The admin filename is not an access control boundary; deployed Firestore rules remain responsible for authorization.
 
 ## Verification
 
-Fresh local checks on the built `/Fady-Fawzy/` output passed:
-
-- 22 Node tests (13 canonical content, six neural graph/motion/input groups and three sculpture/quality groups); React ownership/hydration, filters, evidence, pipeline, all six artwork files, preview error/recovery, seven viewport widths, static HTML and original downloads.
-- 9 browser checks, 10 refinement checks, 22 fixture integration checks and the neural station/archive/fallback suite. New actual-WebGL checks cover rendered frames, movement/drag/zoom, pipeline inspection, typing guards, offscreen pause, context-loss recovery, native artwork, mobile input and six immersive viewport widths.
-- The studio upgrade additionally passed actual Cinematic/Balanced switching and persistence, generated reflection/bloom rendering, bounded real draw calls, non-overlapping projected labels, direct instanced-mesh picking, and Escape/focus from the graphics select. A bounded read-only Luna review of the new GPU lifecycle components reported no concrete issue.
-- 5 accessibility/asset/fallback groups, including both-theme text contrast, labels/alternatives and 16 local asset/link responses.
-- 28 public/admin viewport-theme combinations at 1440, 1280, 1024, 768, 430, 390 and 360 px, including navigation, certificates, terminal and admin forms. Desktop/mobile/light/dark captures were visually inspected.
-- Independent React migration review found no actionable regression. A bounded Luna review of neural input/focus found a help-panel focus-return issue; it was reproduced, fixed and covered by a keyboard regression check. Main agent implemented and reviewed the graphics and remaining code.
-
-Run with the production preview already started, in a second PowerShell window:
-
 ```powershell
 npm test
-$env:PORTFOLIO_URL='http://127.0.0.1:5506/Fady-Fawzy'
-$env:CHECK_STATIC='1'
-node tests/react-migration.cjs
-node tests/neural-browser.cjs
-node tests/neural-studio.cjs
-node tests/neural-text.cjs
-node tests/browser-checks.cjs
-node tests/integration-checks.cjs
-node tests/refinement-checks.cjs
-node tests/accessibility-checks.cjs
-node tests/workbench-checks.cjs
-node tests/responsive-refinement.cjs
-git diff --check
+npm run build
+npm run test:browser
 ```
 
-Browser suites use an existing Playwright installation (this machine’s bundled runtime by default). Set `PLAYWRIGHT_MODULES` elsewhere. They intercept service boundaries: no real login, cloud write, message or subscription is sent. QA captures live under ignored `.qa/`. Local verification does not prove deployed delivery or security. Chromium graphics checks used real software WebGL; one test exercises the full physical-material/bloom path by simulating GPU identification, while the studio suite selects Cinematic through the actual public control. Physical phone/GPU frame rates were not measured. The lazy 3D chunk is approximately 956 kB (254 kB gzip), and Vite emits its large-chunk notice; the complete core page remains separately bundled and prerendered. Earlier reports in `docs/verification.md` and `docs/second-pass-verification.md` describe historical pre-React states.
+`npm test` checks content rules, the station graph, geometry, link-preview metadata and the admin page's pinned scripts. `npm run test:browser` serves `dist/` on port 5507 and runs every browser suite; pass names to run some of them, for example `npm run test:browser -- neural-paths`. Logs go to `.qa/logs/` and screenshots to `.qa/`, both ignored.
+
+The suites use the project's own Playwright. If its browser is missing, run `npx playwright install chromium`. On Windows the 3D suites draw on the real graphics card; set `WEBGL_SOFTWARE=1` to draw on the CPU, which is much slower. One check always runs without a GPU and confirms that the opening keeps the drawn map and downloads no 3D code.
+
+Outside services are intercepted: no real login, cloud write, message or subscription is sent. These checks do not prove deployed delivery, Firestore rules, or frame rates on physical phones. `docs/verification.md` and `docs/second-pass-verification.md` describe states before React.
 
 ## GitHub Pages publication
 
@@ -134,7 +115,9 @@ The default production base is `/Fady-Fawzy/`. For a custom domain or root Pages
 
 ## Remaining content input
 
-1. The supplied CV PDF still says DEPI `2025 – Present`, freeCodeCamp `2025`, and has a stray `k` on page 1. Correct the original source and replace it; website dates are already corrected.
+1. The supplied CV PDF still says DEPI `2025 – Present`, freeCodeCamp `2025`, has a stray `k` on page 1, and lists none of the newer projects. Correct the original source and replace it; website dates are already corrected.
 2. Python artwork/request says June 20, 2026; the linked Coursera page displayed June 21 during the earlier verification. The site follows the supplied artwork; confirm the intended source date.
-3. Add canonical/Open Graph URL/image metadata after the final deployed URL is confirmed.
-4. FPGA/SDG 9 have no supplied repository URLs, which the page discloses. The lampshade uses its real CV-linked Drive folder. No project screenshots were supplied; illustrations remain labeled engineering sketches.
+3. The site and CV link to LinkedIn as `fady-fawzy-youssef`, the profile README as `fady-fawzy1`. Confirm which one is right, then add it to `sameAs` in `index.html`.
+4. The churn repository reports 0.70 accuracy on its held-out test split; the site shows the 0.77 validation result, labelled as validation.
+5. The canonical address, link preview and structured data in `index.html` use `https://fady-fawzy.github.io/Fady-Fawzy/`. Update them with `PAGES_BASE` if the address changes.
+6. FPGA/SDG 9 have no supplied repository URLs, which the page discloses. The lampshade uses its real CV-linked Drive folder. No project screenshots were supplied; illustrations remain labeled engineering sketches.

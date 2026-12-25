@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..'), output = path.join(root, 'public');
 fs.mkdirSync(output, { recursive: true });
-for (const name of ['avatar.jpg','logo.png','favicon.svg','Fady_Fawzy_CV_2026.pdf','DEBI.jpg','FreeCodeCamp.jpg','ML.jpg','Python.jpg','portfolio-content.js','theme-init.js','firebase-config.js','admin.js','admin.css']) {
+for (const name of ['avatar.jpg','logo.png','apple-touch-icon.png','favicon.svg','Fady_Fawzy_CV_2026.pdf','DEBI.jpg','FreeCodeCamp.jpg','ML.jpg','Python.jpg','portfolio-content.js','theme-init.js','firebase-config.js','admin.js','admin.css']) {
   fs.copyFileSync(path.join(root, name), path.join(output, name));
 }
 // Separate the admin's static CSS from Vite's source CSS module URLs.
