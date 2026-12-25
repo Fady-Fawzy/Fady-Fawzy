@@ -127,7 +127,6 @@ The default production base is `/Fady-Fawzy/`. For a custom domain or root Pages
 
 1. The supplied CV PDF still says DEPI `2025 – Present`, freeCodeCamp `2025`, has a stray `k` on page 1, and lists none of the newer projects. Correct the original source and replace it; website dates are already corrected.
 2. Python artwork/request says June 20, 2026; the linked Coursera page displayed June 21 during the earlier verification. The site follows the supplied artwork; confirm the intended source date.
-3. The site and CV link to LinkedIn as `fady-fawzy-youssef`, the profile README as `fady-fawzy1`. Confirm which one is right, then add it to `sameAs` in `index.html`.
-4. The churn repository reports 0.70 accuracy on its held-out test split; the site shows the 0.77 validation result, labelled as validation.
-5. The canonical address, link preview and structured data in `index.html` use `https://fady-fawzy.github.io/Fady-Fawzy/`. Update them with `PAGES_BASE` if the address changes.
-6. FPGA/SDG 9 have no supplied repository URLs, which the page discloses. The lampshade uses its real CV-linked Drive folder. No project screenshots were supplied; illustrations remain labeled engineering sketches.
+3. The churn repository reports 0.70 accuracy on its held-out test split; the site shows the 0.77 validation result, labelled as validation.
+4. The canonical address, link preview and structured data in `index.html` use `https://fady-fawzy.github.io/Fady-Fawzy/`. Update them with `PAGES_BASE` if the address changes.
+5. FPGA/SDG 9 have no supplied repository URLs, which the page discloses. The lampshade uses its real CV-linked Drive folder. No project screenshots were supplied; illustrations remain labeled engineering sketches.

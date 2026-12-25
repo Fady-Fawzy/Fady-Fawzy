@@ -6,7 +6,7 @@ Machine Learning · Backend Development · Software Engineering
 
 I build ML applications with Python APIs and browser interfaces, alongside C++ simulations and embedded systems projects. I am seeking software engineering, machine learning, and AI internship opportunities.
 
-[Portfolio](https://fady-fawzy.github.io/Fady-Fawzy/) · [LinkedIn](https://www.linkedin.com/in/fady-fawzy1/) · [Explore my repositories](https://github.com/Fady-Fawzy?tab=repositories)
+[Portfolio](https://fady-fawzy.github.io/Fady-Fawzy/) · [LinkedIn](https://www.linkedin.com/in/fady-fawzy-youssef/) · [Explore my repositories](https://github.com/Fady-Fawzy?tab=repositories)
 
 ## Featured projects
 

@@ -47,7 +47,11 @@ test('link previews point at the published address and a real image', () => {
   assert.ok(html.includes('<link rel="canonical" href="' + site + '">'));
   const image = html.match(/property="og:image" content="([^"]+)"/)[1];
   assert.ok(image.startsWith(site)); assert.ok(fs.existsSync(path.join(__dirname, '..', image.slice(site.length))));
-  assert.equal(JSON.parse(html.match(/ld\+json">([\s\S]*?)<\/script>/)[1]).mainEntity['@type'], 'Person');
+  const person = JSON.parse(html.match(/ld\+json">([\s\S]*?)<\/script>/)[1]).mainEntity;
+  assert.equal(person['@type'], 'Person');
+  assert.deepEqual(person.sameAs, [content.profile.github, content.profile.linkedin]);
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  assert.deepEqual([...new Set(readme.match(/https:\/\/www\.linkedin\.com[^)\s]+/g))], [content.profile.linkedin], 'The profile page and the site share one LinkedIn address');
 });
 
 test('the admin page only runs pinned, integrity-checked outside scripts', () => {
