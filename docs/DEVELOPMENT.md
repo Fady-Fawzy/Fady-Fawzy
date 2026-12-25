@@ -44,6 +44,15 @@ Floating station names use the existing Bricolage display face at 16 px (14 px o
 
 Devices without a GPU, and data-saver connections, keep the drawn map and download the 3D code only when the visitor enters. If WebGL is unavailable or lost, a static field and working station directory remain; movement/camera controls are hidden. Built HTML also retains the complete readable portfolio without JavaScript. Existing Firebase/authentication/admin, canonical content, original artwork and forms were preserved.
 
+## Opening, trace and sketches
+
+- `Mark.jsx` holds the FF logo from `logo.png` as nine circuit traces and ten pads. The navigation, the opening and the favicon share that drawing.
+- `Intro.jsx`: the traces are routed, the pads fly to cells of the drawn map, and the mark settles into the navigation, in about two seconds. A short script in `index.html` decides before first paint: it plays once per browser session, never for deep links or reduced motion. Any click, key, scroll or touch ends it. The 3D code downloads meanwhile but starts only after `introend`.
+- The opening network leans towards the mouse, lights the cell under it, turns with a drag or swipe, and pulls back as the page scrolls. While exploring, pinch zooms.
+- `SignalRail.jsx`: the reading trace. It runs in the left margin from 1380px and along the navigation below that. It repeats the main navigation, so it is hidden from assistive technology.
+- `Sketches.jsx`: project diagrams the visitor can run. They are illustrations: none calls a real model or service, and the captions must not suggest otherwise.
+- Certificates become one swipeable row on phones.
+
 ### Neural implementation map
 
 - `src/neural/model.mjs`: deterministic content graph, reachability, safe movement bounds and travel paths.
@@ -54,6 +63,7 @@ Devices without a GPU, and data-saver connections, keep the drawn map and downlo
 - `NeuralInspector.jsx`, `neural.css`: accessible station content and scoped responsive HUD/art direction.
 - `tests/neural-model.test.mjs`, `tests/neural-art.test.mjs`: graph/movement, geometry validity/budgets and quality policy.
 - `tests/neural-browser.cjs`, `tests/neural-studio.cjs`: real WebGL/control/mobile checks and quality switching, persistence, draw-call bounds, label overlap and keyboard focus. The old workbench suite verifies neural content/archive/fallback integration.
+- `tests/interaction.cjs`: the logo opening, mouse, drag, swipe and pinch, the reading trace and the live sketches.
 - `tests/neural-text.cjs`: readable floating titles, accessible names, keyboard activation/selection, six-width bounds/overlap and existing pipeline details; screenshots in ignored `.qa/neural-text/`.
 
 ## Design and public behavior

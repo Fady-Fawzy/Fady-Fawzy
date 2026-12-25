@@ -8,7 +8,7 @@ const only = process.argv.slice(2);
 const pick = names => only.length ? names.filter(name => only.includes(name) || only.includes(name.split(':')[0])) : names;
 const pools = [
   { size: 4, names: pick(['responsive-refinement:public', 'responsive-refinement:admin', 'browser-checks', 'accessibility-checks', 'workbench-checks', 'integration-checks', 'react-migration', 'refinement-checks']) },
-  { size: 2, names: pick(['neural-paths', 'neural-text', 'neural-studio', 'neural-browser']) },
+  { size: 2, names: pick(['interaction', 'neural-paths', 'neural-text', 'neural-studio', 'neural-browser']) },
 ];
 if (!fs.existsSync('dist/index.html')) throw new Error('Run npm run build first.');
 fs.mkdirSync('.qa/logs', { recursive: true });

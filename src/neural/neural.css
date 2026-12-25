@@ -15,10 +15,11 @@
 .neural-hero :is(a,button):focus-visible { outline:2px solid #e4b791; outline-offset:5px; }
 .neural-world { position:absolute; inset:0; outline:none; overflow:hidden; background:#070f16; }
 .neural-canvas-wrap { position:absolute; top:-6%; bottom:-4%; left:21%; right:-9%; touch-action:pan-y; }
-.neural-canvas-wrap > div:has(canvas) { position:absolute !important; inset:0; z-index:1; }
-.neural-static-field { width:100%; height:100%; position:absolute; inset:0; opacity:.9; }
-.neural-world[data-renderer="webgl"] .neural-static-field { visibility:hidden; }
-.neural-vignette { position:absolute; inset:0; pointer-events:none; z-index:2; background:linear-gradient(90deg,#070f16 0%,rgba(7,15,22,.96) 15%,rgba(7,15,22,.68) 31%,transparent 57%),linear-gradient(0deg,#070f16,transparent 19%,transparent 82%,rgba(7,15,22,.5)); }
+.neural-canvas-wrap > div:has(canvas) { position:absolute !important; inset:0; z-index:1; opacity:0; transition:opacity 900ms ease; }
+.neural-world[data-renderer="webgl"] .neural-canvas-wrap > div:has(canvas) { opacity:1; }
+.neural-static-field { width:100%; height:100%; position:absolute; inset:0; opacity:.9; transition:opacity 700ms ease,visibility 0s 700ms; }
+.neural-world[data-renderer="webgl"] .neural-static-field { opacity:0; visibility:hidden; }
+.neural-vignette { position:absolute; inset:0; pointer-events:none; z-index:2; background:linear-gradient(90deg,#070f16 21.5%,rgba(7,15,22,.72) 31%,transparent 57%),linear-gradient(0deg,#070f16,transparent 19%,transparent 82%,rgba(7,15,22,.5)); }
 .neural-grain { position:absolute; inset:0; z-index:2; opacity:.023; pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.7' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .neural-opening { position:absolute; z-index:4; left:max(5.55vw,24px); top:10%; max-width:450px; }
 .neural-eyebrow,.neural-small-label,.neural-field-caption,.neural-entry-legend,.neural-cv,.neural-inspector-top,.neural-detail-meta,.neural-layer-strip,.neural-position-indicator { font-family:var(--font-mono); font-size:12px; letter-spacing:.04em; line-height:1.8; }

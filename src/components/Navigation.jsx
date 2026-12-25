@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePortfolio } from '../PortfolioContext';
+import Mark from './Mark';
 const sections = [['projects','Projects'],['about','About'],['education','Education'],['experience','Experience'],['skills','Skills'],['credentials','Credentials'],['contact','Contact ↗']];
 export default function Navigation() {
   const { enhanced } = usePortfolio();
@@ -23,7 +24,7 @@ export default function Navigation() {
     requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('theme-switching')));
   }
   return <header className="navbar" id="navbar" ref={header}><div className="container nav-inner">
-    <a className="nav-logo" href="#hero" aria-label="Fady Fawzy home"><span className="monogram" aria-hidden="true">ff<span>.</span></span><span className="brand-note">Fady’s<br/>workbench</span></a>
+    <a className="nav-logo" href="#hero" aria-label="Fady Fawzy home"><Mark id="nav-mark" className="nav-mark"/><span className="brand-note">Fady’s<br/>workbench</span></a>
     <nav id="navLinks" className={'nav-links' + (open ? ' open' : '') + (!enhanced ? ' static-nav' : '')} aria-label="Main navigation">
       {sections.map(([id,label]) => <a key={id} href={'#'+id} aria-current={current===id?'location':undefined} onClick={() => setOpen(false)}>{label}</a>)}
     </nav><div className="nav-tools" hidden={!enhanced}><button id="themeToggle" className="theme-toggle" type="button" aria-label={'Switch to '+(dark?'light':'dark')+' theme'} aria-pressed={dark} onClick={toggleTheme}><span aria-hidden="true">◐</span></button><button id="navToggle" ref={menu} className="nav-toggle" type="button" aria-expanded={open} aria-controls="navLinks" onClick={() => setOpen(!open)}>Menu <span aria-hidden="true">{open?'−':'+'}</span></button></div>

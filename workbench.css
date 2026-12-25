@@ -252,7 +252,7 @@ html[data-theme='dark'] .portfolio {
   .portfolio .project-list { gap: 34px; }
   .portfolio .churn-project { padding: 23px 18px; }
   .portfolio .churn-project[data-evidence-match] { padding-left: 15px; }
-  .portfolio .churn-project .project-kicker { font-size: .7rem; margin-bottom: 22px; }
+  .portfolio .churn-project .project-kicker { font-size: .78rem; margin-bottom: 22px; }
   .portfolio .churn-project h3 { font-size: 2rem; }
   .portfolio .churn-spread { gap: 25px; }
   .portfolio .churn-metrics { gap: 24px; }

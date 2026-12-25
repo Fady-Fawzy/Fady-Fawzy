@@ -27,6 +27,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@500&display=swap" rel="stylesheet">
   <script src="%BASE_URL%theme-init.js"></script>
+  <script>
+    // The logo opening plays once per visit, before first paint. It never delays a deep link or a reduced-motion visitor.
+    try { if (!location.hash && !sessionStorage.getItem('intro-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { sessionStorage.setItem('intro-seen', '1'); document.documentElement.dataset.intro = 'play'; } } catch { /* Without storage the page simply opens. */ }
+  </script>
   <script defer src="%BASE_URL%portfolio-content.js"></script>
   <script defer src="%BASE_URL%firebase-config.js"></script>
 </head>

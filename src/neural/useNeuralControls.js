@@ -6,10 +6,14 @@ export function useNeuralControls({ exploring, blocked, network, root, onInspect
   const controller = useMemo(() => ({
     position: [7, 1.4, 3], held: new Set(), travel: [], nearest: null,
     azimuth: .48, elevation: .68, distance: 25, exploring: false, blocked: false,
+    // The opening view: where the pointer is, how far the visitor turned it, and how far they scrolled past.
+    pointer: { x: 0, y: 0, clientX: 0, clientY: 0, active: false }, lean: { x: 0, y: 0 },
+    spin: 0, spinSpeed: 0, dragging: false, depart: 0, hot: null,
     invalidate: () => {},
     clear() { this.held.clear(); },
     press(key, down) { if (down) { this.travel = []; this.held.add(key); } else this.held.delete(key); this.invalidate(); },
     zoom(delta) { this.distance = Math.max(13, Math.min(47, this.distance + delta)); this.invalidate(); },
+    turn(x, seconds) { const angle = -x * .006; this.spin += angle; this.spinSpeed = Math.max(-2.5, Math.min(2.5, angle / Math.max(seconds, .008))); this.invalidate(); },
     orbit(x, y) { this.azimuth -= x * .005; this.elevation = Math.max(.38, Math.min(1.1, this.elevation + y * .003)); this.invalidate(); },
   }), []);
   controller.exploring = exploring; controller.blocked = blocked;

@@ -19,7 +19,7 @@ function Glow({ color, scale = 6, strength = 1, floor = false }) {
   useFrame(({camera})=>{if(!floor&&ref.current)ref.current.quaternion.copy(camera.quaternion);});
   return <mesh ref={ref} material={material} scale={scale} rotation={floor?[-Math.PI/2,0,0]:[0,0,0]}><planeGeometry args={[1,1]}/></mesh>;
 }
-function Synapses({ network, motion, selected, pathId }) {
+function Synapses({ network, motion, selected, pathId, controller }) {
   const geometry=useMemo(()=>{
     const positions=[],progress=[],colors=[],phase=[],endpoints=[],pathMasks=[],indices=[],lookup=new Map(network.stations.map(n=>[n.id,n]));
     network.edges.forEach((edge,index)=>{
@@ -36,13 +36,18 @@ function Synapses({ network, motion, selected, pathId }) {
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('aProgress',new THREE.Float32BufferAttribute(progress,1));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('aPhase',new THREE.Float32BufferAttribute(phase,1));g.setAttribute('aEndpoints',new THREE.Float32BufferAttribute(endpoints,2));g.setAttribute('aPathMask',new THREE.Float32BufferAttribute(pathMasks,1));g.setIndex(indices);return g;
   },[network]);
   const material=useMemo(()=>new THREE.ShaderMaterial({
-    uniforms:{time:{value:0},selectedIndex:{value:-1},pathIndex:{value:-1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,toneMapped:false,
+    uniforms:{time:{value:0},selectedIndex:{value:-1},pathIndex:{value:-1},hotIndex:{value:-1},hotAmount:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,toneMapped:false,
     vertexShader:`attribute float aProgress;attribute float aPhase;attribute float aPathMask;attribute vec2 aEndpoints;varying vec2 vEndpoints;varying float vPathMask;varying float vProgress;varying float vPhase;varying vec3 vColor;varying float vDistance;void main(){vProgress=aProgress;vPhase=aPhase;vColor=color;vEndpoints=aEndpoints;vPathMask=aPathMask;vec4 p=modelViewMatrix*vec4(position,1.);vDistance=length(p.xyz);gl_Position=projectionMatrix*p;}`,
-    fragmentShader:`uniform float time;uniform float selectedIndex;uniform float pathIndex;varying vec2 vEndpoints;varying float vPathMask;varying float vProgress;varying float vPhase;varying vec3 vColor;varying float vDistance;void main(){float p=fract(vProgress-time*.11+vPhase);float pulse=exp(-pow((p-.5)*38.,2.));float tail=exp(-pow((p-.56)*13.,2.))*.35;float edge=sin(vProgress*3.14159);float fade=exp(-vDistance*.006);float linked=1.-step(.1,min(abs(selectedIndex-vEndpoints.x),abs(selectedIndex-vEndpoints.y)));float inPath=mod(floor(vPathMask/pow(2.,max(pathIndex,0.))),2.);float focus=pathIndex<0.?(selectedIndex<0.?1.:mix(.18,1.6,linked)):mix(.08,1.9,inPath);float accent=pathIndex<0.?linked:inPath;gl_FragColor=vec4(mix(vColor,vec3(.9,.83,.57),accent*.4)*(.6+pulse*4.+tail),(.32+pulse*.65)*fade*(.4+edge*.6)*focus);}`,
+    fragmentShader:`uniform float time;uniform float selectedIndex;uniform float pathIndex;uniform float hotIndex;uniform float hotAmount;varying vec2 vEndpoints;varying float vPathMask;varying float vProgress;varying float vPhase;varying vec3 vColor;varying float vDistance;void main(){float p=fract(vProgress-time*.11+vPhase);float pulse=exp(-pow((p-.5)*38.,2.));float tail=exp(-pow((p-.56)*13.,2.))*.35;float edge=sin(vProgress*3.14159);float fade=exp(-vDistance*.006);float linked=1.-step(.1,min(abs(selectedIndex-vEndpoints.x),abs(selectedIndex-vEndpoints.y)));float inPath=mod(floor(vPathMask/pow(2.,max(pathIndex,0.))),2.);float focus=pathIndex<0.?(selectedIndex<0.?1.:mix(.18,1.6,linked)):mix(.08,1.9,inPath);float accent=pathIndex<0.?linked:inPath;float near=1.-step(.1,min(abs(hotIndex-vEndpoints.x),abs(hotIndex-vEndpoints.y)));focus*=mix(1.,mix(.45,2.6,near),hotAmount);accent=max(accent,near*hotAmount);gl_FragColor=vec4(mix(vColor,vec3(.9,.83,.57),accent*.4)*(.6+pulse*4.+tail),(.32+pulse*.65)*fade*(.4+edge*.6)*focus);}`,
   }),[]);
   useEffect(()=>{material.uniforms.selectedIndex.value=network.stations.findIndex(n=>n.id===selected);},[material,network,selected]);
   useEffect(()=>{material.uniforms.pathIndex.value=network.paths.findIndex(path=>path.id===pathId);},[material,network,pathId]);
-  useFrame((_,delta)=>{if(motion)material.uniforms.time.value+=Math.min(delta,.05);});
+  useFrame((_,delta)=>{
+    const u=material.uniforms,hot=controller.exploring?-1:network.stations.findIndex(n=>n.id===controller.hot);
+    if(hot>=0)u.hotIndex.value=hot;
+    u.hotAmount.value+=((hot>=0?1:0)-u.hotAmount.value)*(1-Math.exp(-Math.min(delta,.05)*9));
+    if(motion)u.time.value+=Math.min(delta,.05)*(1+u.hotAmount.value);
+  });
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   useEffect(()=>()=>material.dispose(),[material]);
   return <mesh geometry={geometry} material={material}/>;
@@ -79,7 +84,7 @@ function Signal({ controller }) {
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   return <><line geometry={geometry}><lineBasicMaterial vertexColors transparent opacity={.85} toneMapped={false} depthWrite={false}/></line><group ref={ref}><Glow color="#e3ffc5" scale={3.8} strength={2.7}/><mesh><sphereGeometry args={[.16,16,16]}/><meshBasicMaterial color={[3,3.3,2.4]} toneMapped={false}/></mesh><mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[.36,.013,5,50]}/><meshBasicMaterial color="#f2d4a8" toneMapped={false}/></mesh></group></>;
 }
-function Rig({ controller, network, exploring, selected, pathId, previewId, motion, labels, root, onNear }) {
+function Rig({ controller, network, exploring, selected, pathId, previewId, motion, labels, root, onNear, onHot }) {
   const {camera,size,invalidate,gl}=useThree(), target=useRef(new THREE.Vector3()), destination=useRef(new THREE.Vector3()), projection=useRef(new THREE.Vector3()), focus=useRef(new THREE.Vector3()), bounds=useRef({left:0,width:size.width});
   const ticking=useRef(0), sceneTime=useRef(0);
   const placements=useMemo(()=>network.stations.map(station=>({station,x:0,y:0,z:0,distance:0,priority:0,height:92,width:218})),[network]);
@@ -113,15 +118,19 @@ function Rig({ controller, network, exploring, selected, pathId, previewId, moti
       // Leave room for the HTML inspector on wide screens.
       if(picked&&size.width>900)destination.current.x+=5;
     }else{
-      target.current.set(4,0,-1);
-      const t=sceneTime.current*.045;
-      destination.current.set(24+Math.sin(t)*1.2,17.5,31+Math.cos(t)*1.2);
-      if(size.width<650){destination.current.set(27,31,43);target.current.set(-1,0,0);}
+      const {pointer,lean}=controller, ease=1-Math.exp(-dt*3), narrow=size.width<650, t=sceneTime.current*.045;
+      lean.x+=((motion?pointer.x:0)-lean.x)*ease;lean.y+=((motion?pointer.y:0)-lean.y)*ease;
+      // A released swipe keeps some speed, then the view drifts back so the name stays readable.
+      if(motion&&!controller.dragging){controller.spin+=controller.spinSpeed*dt;controller.spinSpeed*=Math.exp(-dt*2.4);controller.spin=Math.atan2(Math.sin(controller.spin),Math.cos(controller.spin))*Math.exp(-dt*.3);}
+      target.current.set(narrow?-1:4,0,narrow?0:-1);
+      const [x,y,z]=narrow?[28,31,43]:[20+Math.sin(t)*1.2,17.5,32+Math.cos(t)*1.2];
+      const turn=controller.spin+lean.x*.2, away=1+controller.depart*.5, c=Math.cos(turn), s=Math.sin(turn);
+      destination.current.set(target.current.x+(x*c+z*s)*away,y*away-lean.y*3,target.current.z+(z*c-x*s)*away);
     }
     const settling=!reading&&camera.position.distanceToSquared(destination.current)>.0005;
     if(!reading){
       if(!motion&&!exploring)camera.position.copy(destination.current);
-      else camera.position.lerp(destination.current,exploring?1-Math.exp(-dt*3.2):.035);
+      else camera.position.lerp(destination.current,1-Math.exp(-dt*(exploring?3.2:controller.dragging?14:2.2)));
     }
     camera.lookAt(target.current);camera.updateMatrixWorld();
     for(const item of placements){
@@ -167,6 +176,18 @@ function Rig({ controller, network, exploring, selected, pathId, previewId, moti
       element.style.display=show?'':'none';element.style.visibility=show?'visible':'hidden';
       element.style.opacity=show?'1':'0';
     }
+    // The cell under the mouse lights its own connections and shows its name.
+    let hot=null;
+    if(!exploring&&controller.pointer.active&&!controller.dragging){
+      const px=controller.pointer.clientX-canvasRect.left, py=controller.pointer.clientY-canvasRect.top;let best=Infinity;
+      for(const {station,x,y,z,distance} of placements){
+        const scale=size.height/(2*Math.sqrt(distance)*Math.tan(camera.fov*Math.PI/360)), gap=Math.hypot(x-px,y+(station.radius+.7)*scale*.85-py);
+        if(z<1&&gap<Math.max(34,station.radius*scale*1.5)&&gap<best){best=gap;hot=station.id;}
+      }
+    }
+    if(controller.hot!==hot){controller.hot=hot;onHot(hot);}
+    const hotLabel=labels.current.get('hot-marker'), hotPlace=hot&&placements.find(item=>item.station.id===hot);
+    if(hotLabel&&hotPlace)hotLabel.style.transform=`translate3d(${hotPlace.x}px,${hotPlace.y}px,0) translate(-50%,-100%)`;
     const signalLabel=labels.current.get('signal-marker');
     if(signalLabel){projection.current.set(...controller.position).project(camera);signalLabel.style.transform=`translate3d(${(projection.current.x*.5+.5)*size.width}px,${(-projection.current.y*.5+.5)*size.height-18}px,0) translate(-50%,-100%)`;signalLabel.style.display=projection.current.z<1?'':'none';}
     ticking.current+=dt;
@@ -181,14 +202,14 @@ function Rig({ controller, network, exploring, selected, pathId, previewId, moti
 function Field(props) {
   const {invalidate}=useThree();
   useEffect(()=>{invalidate();},[invalidate,props.selected,props.lowPower,props.pathId,props.previewId]);
-  return <><fogExp2 attach="fog" args={['#070f16',.008]}/><StudioEnvironment root={props.root}/><Atmosphere/><ambientLight intensity={.3} color="#8abebc"/><directionalLight position={[12,22,18]} intensity={3.8} color="#ffe4bc"/><directionalLight position={[-20,8,-14]} intensity={2.6} color="#60bca9"/><pointLight position={[15,5,12]} intensity={110} color="#b6ceff" distance={50}/><Ground layers={props.network.layers}/><Dust count={props.lowPower?280:850}/><Synapses network={props.network} motion={props.motion} selected={props.selected} pathId={props.pathId}/><NeuralSculptures {...props}/>{props.exploring&&<Signal controller={props.controller}/>}<Rig {...props}/><StudioFinish {...props}/></>;
+  return <><fogExp2 attach="fog" args={['#070f16',.008]}/><StudioEnvironment root={props.root}/><Atmosphere/><ambientLight intensity={.3} color="#8abebc"/><directionalLight position={[12,22,18]} intensity={3.8} color="#ffe4bc"/><directionalLight position={[-20,8,-14]} intensity={2.6} color="#60bca9"/><pointLight position={[15,5,12]} intensity={110} color="#b6ceff" distance={50}/><Ground layers={props.network.layers}/><Dust count={props.lowPower?280:850}/><Synapses network={props.network} motion={props.motion} selected={props.selected} pathId={props.pathId} controller={props.controller}/><NeuralSculptures {...props}/>{props.exploring&&<Signal controller={props.controller}/>}<Rig {...props}/><StudioFinish {...props}/></>;
 }
 export default function NeuralScene(props) {
   const listener=useRef(null),[software,setSoftware]=useState(false),[slow,setSlow]=useState(false);
   const quality=resolveQuality(props.quality,software,slow),lowPower=quality==='balanced';
   useEffect(()=>{props.root.current?.setAttribute('data-quality',quality);},[props.root,quality]);
   useEffect(()=>()=>listener.current?.(),[]);
-  return <Canvas aria-hidden="true" camera={{position:[24,17,32],fov:46,near:.1,far:180}} dpr={lowPower ? .85 : [1,innerWidth<650?1.15:1.5]} frameloop={props.rendering?'demand':'never'} gl={{antialias:true,alpha:false,powerPreference:'high-performance',toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.1}} onCreated={({gl})=>{
+  return <Canvas aria-hidden="true" camera={{position:[33,27,46],fov:46,near:.1,far:180}} dpr={lowPower ? .85 : [1,innerWidth<650?1.15:1.5]} frameloop={props.rendering?'demand':'never'} gl={{antialias:true,alpha:false,powerPreference:'high-performance',toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.1}} onCreated={({gl})=>{
     setSoftware(isSoftwareRenderer(gl.getContext()));
     gl.setClearColor('#070f16');const canvas=gl.domElement;
     const lost=event=>{event.preventDefault();props.onFailure();};canvas.addEventListener('webglcontextlost',lost);listener.current=()=>canvas.removeEventListener('webglcontextlost',lost);

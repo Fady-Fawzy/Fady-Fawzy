@@ -14,6 +14,7 @@ async function audit(page, scope, caption) {
     const bad = [];
     for (const el of root.querySelectorAll('h1,h2,h3,h4,label,button,a,img,summary')) {
       if (!el.getClientRects().length) continue;
+      const scroller = el.closest('.credential-shelf'); if (scroller && scroller.scrollWidth > scroller.clientWidth && getComputedStyle(scroller).overflowX === 'auto') continue;
       const rect=el.getBoundingClientRect();
       if (rect.left < -2 || rect.right > innerWidth+2) bad.push({element:el.tagName,text:el.textContent.trim().slice(0,80),left:rect.left,right:rect.right});
       if (/^H[1-4]$/.test(el.tagName) && el.scrollWidth>el.clientWidth+2) bad.push({element:el.tagName,text:el.textContent.trim().slice(0,80),clipped:true});

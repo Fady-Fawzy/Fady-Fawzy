@@ -44,7 +44,7 @@ const filmShader={
   gl_FragColor=vec4(max(c,vec3(0.)),1.);}`,
 };
 
-export function StudioFinish({ rendering, root, onReady, lowPower, exploring, motion, onSlow }) {
+export function StudioFinish({ rendering, root, onReady, lowPower, exploring, motion, onSlow, controller }) {
   const {gl,scene,camera,size,invalidate}=useThree(), count=useRef(0),first=useRef(false),elapsed=useRef(0);
   const timing=useRef({time:performance.now(),frames:0}), monitor=useRef({time:0,frames:0,reported:false});
   const pipeline=useMemo(()=>{
@@ -64,7 +64,9 @@ export function StudioFinish({ rendering, root, onReady, lowPower, exploring, mo
   useEffect(()=>{monitor.current={time:0,frames:0,reported:false};},[exploring,motion,lowPower,rendering]);
   useFrame((_,delta)=>{
     if(!rendering)return;
-    elapsed.current+=delta;if(!exploring&&first.current&&elapsed.current<1/30)return;elapsed.current=0;
+    // The opening idles at about 30 frames a second and runs at full rate while someone plays with it.
+    const idle=!exploring&&first.current&&!controller.dragging&&!controller.pointer.active&&Math.abs(controller.spinSpeed)<.05;
+    elapsed.current+=delta;if(idle&&elapsed.current<1/34)return;elapsed.current=0;
     gl.info.reset();
     if(pipeline){if(motion)pipeline.film.uniforms.time.value+=Math.min(delta,.05)*17;pipeline.composer.render(delta);}else gl.render(scene,camera);
     count.current++;timing.current.frames++;

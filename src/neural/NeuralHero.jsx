@@ -4,7 +4,8 @@ import { buildNetwork, evidencePathView, isSoftwareRenderer } from './model.mjs'
 import { useNeuralControls } from './useNeuralControls';
 import NeuralInspector from './NeuralInspector';
 import NeuralPaths from './NeuralPaths';
-const Scene = lazy(() => import('./NeuralScene'));
+const loadSceneCode = () => import('./NeuralScene');
+const Scene = lazy(loadSceneCode);
 const stationKinds = { project:'Project', credential:'Credential', experience:'Fieldwork', about:'About', skills:'Skills', contact:'Contact' };
 class SceneBoundary extends Component {
   state = {failed:false};
@@ -34,7 +35,8 @@ export default function NeuralHero() {
   const closeDetails=useCallback(()=>{setSelected(null); requestAnimationFrame(()=>{const node=lastTrigger.current;if(node?.isConnected&&getComputedStyle(node).display!=='none'&&getComputedStyle(node).visibility!=='hidden')node.focus({preventScroll:true});else root.current?.focus({preventScroll:true});});},[]);
   const exit=useCallback(()=>{setSelected(null);setDirectory(false);setHelp(false);setPathId(null);setPreviewId(null);setExploring(false);requestAnimationFrame(()=>entry.current?.focus({preventScroll:true}));},[]);
   const closeHelp=useCallback(()=>{setHelp(false);requestAnimationFrame(()=>helpButton.current?.focus({preventScroll:true}));},[]);
-  const inspectRef=useRef(null);
+  const inspectRef=useRef(null), touches=useRef(new Map()), dragged=useRef(false);
+  const [hot,setHot]=useState(null), hotStation=network.stations.find(n=>n.id===hot);
   const {controller,travelTo}=useNeuralControls({exploring,network,root,blocked:!!station||directory||help||!!modal,onInspect:id=>inspectRef.current(id),onEscape:()=>{if(selected)closeDetails();else if(directory){setDirectory(false);directoryButton.current?.focus();}else if(help)closeHelp();else exit();}});
   const selectStation=(id,trigger)=>{lastTrigger.current=trigger||document.activeElement; if(!exploring)setExploring(true);setSelected(id);setDirectory(false);setHelp(false);travelTo(id);};
   const selectPath=(id,trigger)=>{
@@ -57,9 +59,12 @@ export default function NeuralHero() {
   const waitForVisitor=software&&quality==='auto';
   useEffect(()=>{
     if(loadScene||!supported)return;
-    const start=()=>setLoadScene(true);
+    let cancelled=false;
+    const start=()=>{if(!cancelled)setLoadScene(true);};
     if(exploring){start();return;}
     if(waitForVisitor||navigator.connection?.saveData)return;
+    // Fetch during the logo opening, but build the scene after it so neither one stutters.
+    if(document.documentElement.dataset.intro){loadSceneCode().catch(()=>{});addEventListener('introend',start,{once:true});return()=>{cancelled=true;removeEventListener('introend',start);};}
     if(!window.requestIdleCallback){const timer=setTimeout(start,600);return()=>clearTimeout(timer);}
     const idle=requestIdleCallback(start,{timeout:2000});return()=>cancelIdleCallback(idle);
   },[exploring,loadScene,supported,waitForVisitor]);
@@ -71,6 +76,11 @@ export default function NeuralHero() {
     return()=>{document.body.style.overflow=previous;others.forEach(([node,value])=>{node.inert=value;});};
   },[exploring]);
   useEffect(()=>{if(selected&&!station)setSelected(null);},[selected,station]);
+  useEffect(()=>{
+    if(exploring||!loadScene||reduced)return;
+    const scroll=()=>{controller.depart=Math.min(1,Math.max(0,scrollY/Math.max(1,root.current.offsetHeight)));};
+    scroll();addEventListener('scroll',scroll,{passive:true});return()=>removeEventListener('scroll',scroll);
+  },[exploring,loadScene,reduced,controller]);
   const documentView=target=>{
     if(target.startsWith('#project-'))revealProject(network.stations.find(n=>n.target===target)?.recordId||target.slice(9));
     exit();requestAnimationFrame(()=>requestAnimationFrame(()=>{const node=document.getElementById(target.slice(1));node?.scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'});node?.focus({preventScroll:true});}));
@@ -78,14 +88,40 @@ export default function NeuralHero() {
   const onFailure=useCallback(()=>{setRenderer('fallback');setSupported(false);},[]);
   const onReady=useCallback(()=>setRenderer('webgl'),[]);
   const onNear=useCallback(id=>setNear(id),[]);
-  const dragStart=event=>{if(!exploring||event.target.closest('button,a'))return;pointer.current={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,id:event.pointerId,captured:false};};
-  const dragMove=event=>{const p=pointer.current;if(!p||p.id!==event.pointerId)return;if(!p.captured&&Math.hypot(event.clientX-p.startX,event.clientY-p.startY)>3){event.currentTarget.setPointerCapture(event.pointerId);p.captured=true;}if(p.captured)controller.orbit(event.clientX-p.x,event.clientY-p.y);p.x=event.clientX;p.y=event.clientY;};
+  // In the opening, the network leans towards the mouse; a drag or swipe turns it.
+  const follow=event=>{
+    if(exploring||event.pointerType!=='mouse')return;
+    const box=root.current.getBoundingClientRect();
+    Object.assign(controller.pointer,{x:(event.clientX-box.left)/box.width*2-1,y:(event.clientY-box.top)/box.height*2-1,clientX:event.clientX,clientY:event.clientY,active:!event.target.closest('.neural-opening,a')});
+  };
+  const leave=()=>{Object.assign(controller.pointer,{x:0,y:0,active:false});};
+  const pinch=()=>{const [a,b]=[...touches.current.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+  const dragStart=event=>{
+    if(event.target.closest('button,a'))return;
+    dragged.current=false;touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(touches.current.size>1){pointer.current=null;controller.dragging=false;return;}
+    pointer.current={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,id:event.pointerId,captured:false,time:event.timeStamp};
+  };
+  const dragMove=event=>{
+    if(touches.current.size===2&&touches.current.has(event.pointerId)){
+      const before=pinch();touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY});dragged.current=true;
+      if(exploring)controller.zoom((before-pinch())*.07);return;
+    }
+    const p=pointer.current;if(!p||p.id!==event.pointerId)return;
+    if(!p.captured&&Math.hypot(event.clientX-p.startX,event.clientY-p.startY)>(exploring?3:6)){event.currentTarget.setPointerCapture(event.pointerId);p.captured=true;dragged.current=true;controller.dragging=!exploring;}
+    if(p.captured){if(exploring)controller.orbit(event.clientX-p.x,event.clientY-p.y);else controller.turn(event.clientX-p.x,(event.timeStamp-p.time)/1000);}
+    p.x=event.clientX;p.y=event.clientY;p.time=event.timeStamp;
+  };
+  const dragEnd=event=>{touches.current.delete(event.pointerId);if(pointer.current?.id===event.pointerId){pointer.current=null;controller.dragging=false;controller.invalidate();}};
+  const pickStation=useRef(null);pickStation.current=id=>{if(!dragged.current)selectStation(id);};
+  const onPick=useCallback(id=>pickStation.current(id),[]);
+  const onHot=useCallback(id=>setHot(id),[]);
   const moveButton=(key,label,glyph)=><button type="button" aria-label={label} data-move={key} onPointerDown={event=>{event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);controller.press(key,true);}} onPointerUp={()=>controller.press(key,false)} onPointerCancel={()=>controller.press(key,false)} onLostPointerCapture={()=>controller.press(key,false)} onKeyDown={event=>{if(event.key===' '||event.key==='Enter'){event.preventDefault();controller.press(key,true);}}} onKeyUp={()=>controller.press(key,false)}>{glyph}</button>;
   return <section id="hero" className={'neural-hero'+(exploring?' neural-exploring':'')} aria-labelledby="heroHeading">
-    <div id="neuralWorld" ref={root} className="neural-world" tabIndex={exploring?0:-1} data-renderer={renderer} data-path={activePath?.id || 'free'} data-exploring={exploring} data-neural-exploring={exploring} aria-label={exploring?'Neural network exploration. Move with WASD or arrows; E inspects the nearest station; Escape returns.':undefined}>
-      <div className="neural-canvas-wrap" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={()=>{pointer.current=null;}} onPointerCancel={()=>{pointer.current=null;}} onWheel={event=>{if(exploring)controller.zoom(Math.sign(event.deltaY)*1.8);}}>
+    <div id="neuralWorld" ref={root} className="neural-world" tabIndex={exploring?0:-1} data-renderer={renderer} data-path={activePath?.id || 'free'} data-exploring={exploring} data-neural-exploring={exploring} data-hot={hot||undefined} onPointerMove={follow} onPointerLeave={leave} aria-label={exploring?'Neural network exploration. Move with WASD or arrows; E inspects the nearest station; Escape returns.':undefined}>
+      <div className="neural-canvas-wrap" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} onWheel={event=>{if(exploring)controller.zoom(Math.sign(event.deltaY)*1.8);}}>
         <StaticField network={network}/>
-        {supported&&loadScene&&<SceneBoundary onFailure={onFailure}><Suspense fallback={null}><Scene network={network} controller={controller} exploring={exploring} selected={selected} pathId={activePath?.id} previewId={previewId} quality={quality} motion={motion&&!reduced&&(exploring||!waitForVisitor)} rendering={(visible||exploring)&&pageVisible} labels={labels} root={root} onReady={onReady} onFailure={onFailure} onNear={onNear} onSelect={selectStation}/></Suspense></SceneBoundary>}
+        {supported&&loadScene&&<SceneBoundary onFailure={onFailure}><Suspense fallback={null}><Scene network={network} controller={controller} exploring={exploring} selected={selected} pathId={activePath?.id} previewId={previewId} quality={quality} motion={motion&&!reduced&&(exploring||!waitForVisitor)} rendering={(visible||exploring)&&pageVisible} labels={labels} root={root} onReady={onReady} onFailure={onFailure} onNear={onNear} onHot={onHot} onSelect={onPick}/></Suspense></SceneBoundary>}
         <div className="neural-world-labels">{network.stations.map((n,index)=><button
           type="button" key={n.id}
           ref={node=>{if(node)labels.current.set(n.id,node);else labels.current.delete(n.id);}}
@@ -103,11 +139,11 @@ export default function NeuralHero() {
           <span className="neural-label-summary" id={'neural-summary-'+n.id}>{pathNotes.get(n.id)||n.summary}</span>
           <svg className="neural-label-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10" stroke="currentColor" strokeWidth="1.4"/></svg>
           <span className="neural-label-pin" aria-hidden="true"/>
-        </button>)}{exploring&&<span className="neural-you-marker" aria-hidden="true" ref={node=>{if(node)labels.current.set('signal-marker',node);else labels.current.delete('signal-marker');}}>YOU<span>↓</span></span>}</div>
+        </button>)}{!exploring&&hotStation&&<span className="neural-hot-marker" aria-hidden="true" style={{'--station-color':hotStation.color}} ref={node=>{if(node)labels.current.set('hot-marker',node);else labels.current.delete('hot-marker');}}>{hotStation.label}</span>}{exploring&&<span className="neural-you-marker" aria-hidden="true" ref={node=>{if(node)labels.current.set('signal-marker',node);else labels.current.delete('signal-marker');}}>YOU<span>↓</span></span>}</div>
       </div>
       <div className="neural-vignette" aria-hidden="true"/><div className="neural-grain" aria-hidden="true"/>
       <div className="neural-opening" hidden={exploring}><p className="neural-eyebrow"><span/> A mind in motion / Giza, Egypt</p><h1 id="heroHeading">Fady<br/>Fawzy<span>.</span></h1><p className="neural-role">{C.profile.focus}</p><p className="neural-intro">A little curiosity.<br/>A lot of connections.<br/><span>{C.profile.degree} at Cairo University, class of {C.profile.graduation}. {C.profile.availability}</span></p><div className="neural-entry-actions"><button id="enterNetwork" ref={entry} type="button" className="neural-enter" hidden={!enhanced} onClick={()=>setExploring(true)}><span>Enter my network</span><i aria-hidden="true">↗</i></button><a className="neural-portfolio" href="#projects" onClick={event=>{event.preventDefault();documentView('#projects');}}>View portfolio ↓</a></div><a className="neural-cv" href={asset('Fady_Fawzy_CV_2026.pdf')} download>Download CV <span aria-hidden="true">↗</span></a></div>
-      <div className="neural-entry-caption" hidden={exploring}><div><span className="neural-small-label">THE CONNECTIONS BEHIND THE WORK</span><p>Learn. Build. Make it useful.</p></div><span className="neural-field-caption">Interactive map of my work<br/>{projects.length} projects / {C.credentials.length} credentials</span></div>
+      <div className="neural-entry-caption" hidden={exploring}><div><span className="neural-small-label">{renderer==='webgl'?'Drag to turn it. Pick a cell to open it.':'The connections behind the work'}</span><p>Learn. Build. Make it useful.</p></div><span className="neural-field-caption">Interactive map of my work<br/>{projects.length} projects / {C.credentials.length} credentials</span></div>
       <div className="neural-entry-legend sketch-outputs" hidden={exploring}><span className="neural-field-index">FIELD / 001</span>{[['churn','Machine learning'],['nurse','Embedded systems'],['flowchart','Software']].map(([id,label])=><a key={id} href={projects.some(p=>p.id===id)?'#project-'+id:'#projects'}>{label} ↗</a>)}</div>
       {renderer==='fallback'&&<p className="neural-fallback-note" role="status">3D isn’t available here. You can explore the station directory or view the full portfolio.</p>}
       {exploring&&renderer==='loading'&&<p className="neural-fallback-note" role="status">Loading the 3D field. Every station is already in the directory.</p>}
