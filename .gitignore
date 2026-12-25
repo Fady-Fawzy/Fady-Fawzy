@@ -8,3 +8,14 @@ public/
 .env
 .env.*
 !.env.example
+
+# Local development and credentials
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.vs/
+.vscode/
+build/
+*.user
