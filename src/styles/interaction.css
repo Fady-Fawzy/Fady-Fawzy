@@ -95,4 +95,9 @@ html:has(dialog[open]) .signal-rail, .portfolio:has([data-neural-exploring='true
   .portfolio .credential { scroll-snap-align: start; }
   .portfolio .flow-node { padding: 10px 8px; }
 }
+@media (max-width: 359px) {
+  .portfolio .brand-note { display: none; }
+  .portfolio .nav-inner { gap: 10px; }
+}
+@media (max-width: 319px) { .portfolio .pipeline-nodes { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { html[data-intro] #intro { display: none; } }

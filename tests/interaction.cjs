@@ -117,6 +117,12 @@ const out = '.qa/interaction'; fs.mkdirSync(out, { recursive: true });
     await page.waitForTimeout(900); assert.ok(await shelf.evaluate(el => el.scrollLeft) > 200, 'Certificates swipe sideways');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'The page itself never moves sideways');
     await page.screenshot({ path: out + '/phone-certificates.png' });
+    for (const width of [320, 280]) {
+      await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(150);
+      const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => !el.closest('.credential-shelf,.neural-canvas-wrap,dialog,svg') && el.getClientRects().length && el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map(el => el.tagName + '.' + el.className + ' ' + Math.round(el.getBoundingClientRect().right)));
+      assert.deepEqual(wide, [], 'Everything fits at ' + width);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No sideways page at ' + width);
+    }
     await page.context().close();
     console.log('PASS phone: swipe turns the network, pinch zooms, certificates swipe in one row');
   }
