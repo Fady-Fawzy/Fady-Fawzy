@@ -9,7 +9,7 @@ const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     await page.route('**/*', route => /firebase.*compat|firestore.googleapis/.test(route.request().url()) ? route.abort() : route.continue());
-    await page.goto(url); await page.locator('#credentials').scrollIntoViewIfNeeded();
+    await page.goto(url.replace(/\/$/, '') + '/'); await page.locator('#credentials').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => [...document.querySelectorAll('#credentialShelf img')].every(img => img.complete && img.naturalWidth));
     for (const theme of ['light', 'dark']) {
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
@@ -47,7 +47,7 @@ const url = process.env.PORTFOLIO_URL || 'http://127.0.0.1:5501';
     for (const value of local) { const response = await page.request.get(value); assert.equal(response.status(), 200, value); }
     console.log('PASS local asset/link HTTP responses: ' + local.length);
     const blank = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-    const fallback = await blank.newPage(); await fallback.goto(url);
+    const fallback = await blank.newPage(); await fallback.goto(url.replace(/\/$/, '') + '/');
     assert.equal(await fallback.locator('[data-project]').count(), 7);
     assert.equal(await fallback.locator('#credentialShelf img').count(), 6);
     assert.match(await fallback.locator('#education').innerText(), /3\.88/);

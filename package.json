@@ -1,0 +1,32 @@
+{
+  "name": "fady-fawzy-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "prepare:public": "node scripts/prepare-public.cjs",
+    "predev": "npm run prepare:public",
+    "dev": "vite --host 127.0.0.1 --port 5505 --strictPort",
+    "prebuild": "npm run prepare:public",
+    "build": "vite build && node scripts/prerender.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 5506 --strictPort",
+    "test": "node --test tests/content.test.js tests/neural-model.test.mjs tests/neural-art.test.mjs",
+    "test:react": "node tests/react-migration.cjs",
+    "test:neural": "node tests/neural-browser.cjs",
+    "test:studio": "node tests/neural-studio.cjs",
+    "test:neural-text": "node tests/neural-text.cjs",
+    "test:neural-paths": "node tests/neural-paths.cjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.1.2",
+    "vite": "8.3.4"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

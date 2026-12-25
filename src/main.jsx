@@ -1,0 +1,11 @@
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import App from './App';
+import '../styles.css';
+import '../app.css';
+import '../workbench.css';
+import './styles/react.css';
+import './neural/neural.css';
+const root = document.getElementById('root');
+const app = <App content={window.PortfolioContent} base={import.meta.env.BASE_URL}/>;
+if (root.firstElementChild) hydrateRoot(root, app);
+else createRoot(root).render(app);

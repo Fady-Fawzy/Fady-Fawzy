@@ -13,7 +13,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     await context.route('**/*', route => /firebase.*compat|firestore.googleapis|sweetalert2|formspree|script.google/.test(route.request().url()) ? route.abort() : route.continue());
     await context.addInitScript(fixture);
     const page = await context.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
-    await page.goto(url);
+    await page.goto(url.replace(/\/$/, '') + '/');
     await check('ML direction and completed ATR experience connect to six unique certificates', async () => {
       assert.match(await page.locator('#hero').innerText(), /Aspiring Machine Learning Engineer/);
       const ids = await page.locator('#credentialShelf article').evaluateAll(items => items.map(item => item.id));
@@ -52,6 +52,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     });
     await check('archived evidence disappears after a cloud refresh', async () => {
       await page.evaluate(async () => { window.__cloud.projects.legacyNurse = { schemaVersion:2, canonicalId:'nurse', title:'Smart Nurse Robot', archived:true }; await window.PortfolioApp.refresh(); });
+      await page.waitForFunction(() => !document.querySelector('#evidenceTrail a[href="#project-nurse"]'));
       assert.equal(await page.locator('#evidenceTrail a[href="#project-nurse"]').count(), 0);
       assert.match(await page.locator('#evidenceTrail').innerText(), /No visible evidence/);
     });

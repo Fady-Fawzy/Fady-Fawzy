@@ -12,7 +12,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     await context.route('**/*', route => /firebase.*compat|firestore.googleapis|sweetalert2|formspree|script.google/.test(route.request().url()) ? route.abort() : route.continue());
     await context.addInitScript(installFixture);
     const page = await context.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
-    await page.goto(url);
+    await page.goto(url.replace(/\/$/, '') + '/');
     await page.waitForFunction(() => document.querySelectorAll('[data-project]').length === 8);
     await check('live-shaped legacy records cannot overwrite corrected CV facts', async () => {
       const academic = await page.locator('#education').innerText(); assert.match(academic, /3\.88/); assert.match(academic, /3\.94/); assert.doesNotMatch(academic, /3\.89/);

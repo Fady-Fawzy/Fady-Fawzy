@@ -1,0 +1,79 @@
+/* React workbench refinement. Motion follows actions and has a static equivalent. */
+.portfolio .hero { padding-top: 32px; }
+.portfolio .hero-nameplate { padding-bottom: 26px; }
+.portfolio .hero-layout { gap: 65px; padding-top: 16px; }
+.portfolio .hero-directions { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 30px; padding-top: 17px; border-top: 1px solid var(--line); }
+.portfolio .hero-directions a { min-height: 35px; text-align: left; font-family: var(--font-mono); font-size: .7rem; display: inline-flex; gap: 8px; align-items: center; text-decoration: none; }
+.portfolio .hero-directions a:hover { text-decoration: underline; }
+.portfolio .signal-study { background: var(--surface); padding: 20px 25px; border: 1px solid var(--line); box-shadow: 7px 8px 0 var(--soft); }
+.portfolio .signal-top { border-bottom-style: dashed; }
+.portfolio .signal-stage { margin-top: 8px; }
+.signal-axis { position: absolute; bottom: 0; left: 10%; right: 7%; display: flex; justify-content: space-between; gap: 20px; font-family: var(--font-mono); font-size: .65rem; color: var(--secondary); }
+.signal-study[data-view='api'] .signal-axis { visibility: hidden; }
+.portfolio .signal-caption { margin-top: 19px; text-align: left; font-size: .65rem; }
+.portfolio .signal-foot { padding-top: 16px; }
+.portfolio .signal-scribble { bottom: 38px; }
+.portfolio .signal-study[data-view='api'] .api-model { box-shadow: 4px 4px 0 var(--line); transform: rotate(-2deg); }
+.portfolio .signal-study[data-view='api'] .api-model svg { transform: rotate(2deg); }
+.portfolio .evidence-desk { padding-bottom: 45px; }
+.portfolio .evidence-desk .trace-status { font-size: .7rem; margin-top: 15px; }
+.portfolio .projects-section .section-heading { padding-top: 4px; }
+.portfolio .project-filters { gap: 5px; }
+.portfolio .filter-btn { border-radius: 2px; padding-inline: 16px; transition: background 160ms, color 160ms; }
+.portfolio .filter-btn.active { background: var(--ink); color: var(--paper); box-shadow: none; }
+.portfolio .software-art { position: relative; overflow: hidden; }
+.portfolio .flow-node { transition: transform 220ms; }
+.portfolio .software-project:hover .flow-node:first-child { transform: translateX(3px); }
+.portfolio .software-project:hover .flow-decision { transform: rotate(0); }
+.portfolio .queue-slot { transform-origin: left; transition: transform 220ms ease; }
+.portfolio .software-project:hover .queue-lane:nth-child(2) .queue-slot:last-child { transform: scaleX(1.3); }
+.portfolio .project-links a { text-decoration-color: currentColor; }
+.portfolio .project-links a:hover { text-decoration-thickness: 2px; }
+.portfolio .pipeline-page { animation: handoff-arrives 200ms ease; }
+.portfolio .pipeline-node .node-port { transition: background 160ms, border-color 160ms; }
+.portfolio .pipeline-node:hover .node-port { background: #dfe6dc; }
+.portfolio .pipeline-node[aria-pressed='true']:hover .node-port { background: #dcc36b; }
+.portfolio .about-portrait { transition: transform 240ms ease; }
+.portfolio .about-portrait:hover { transform: rotate(-1deg); }
+.portfolio .certificate-trigger { transition: transform 220ms ease, box-shadow 220ms ease; }
+.portfolio .certificate-trigger:hover { box-shadow: 7px 8px 0 var(--soft); }
+.portfolio .viewer-art { position: relative; }
+.viewer-load-status { font-size: .85rem; text-align: center; color: var(--secondary); padding: 8px 20px; }
+.portfolio .contact-form { border-top: 3px solid var(--accent); }
+.portfolio .footer a { min-height: 44px; display: inline-flex; align-items: center; }
+.portfolio .static-nav { display: flex; flex-wrap: wrap; position: static; padding: 10px 0; border: 0; }
+.portfolio .nav-inner:has(.static-nav) { flex-wrap: wrap; }
+@keyframes handoff-arrives { from { opacity: .45; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1100px) {
+  .portfolio .hero-layout { gap: 35px; }
+  .portfolio .signal-study { padding: 18px; }
+}
+@media (max-width: 900px) {
+  .portfolio .hero-layout { gap: 28px; }
+  .portfolio .signal-study { padding: 16px; }
+  .portfolio .signal-axis { font-size: .6rem; left: 8%; right: 4%; }
+  .portfolio .hero-directions { gap: 16px; }
+  .portfolio .signal-foot { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .portfolio .hero { padding-top: 23px; }
+  .portfolio .hero-nameplate { padding-bottom: 18px; }
+  .portfolio .hero-layout { padding-top: 12px; gap: 34px; }
+  .portfolio .hero-directions { gap: 22px; margin-top: 23px; padding-top: 12px; }
+  .portfolio .signal-study { padding: 15px 14px 17px; box-shadow: 4px 5px 0 var(--soft); }
+  .portfolio .signal-stage { min-height: 190px; }
+  .portfolio .signal-caption { font-size: .61rem; line-height: 1.7; }
+  .portfolio .signal-top .utility { max-width: 100px; }
+  .portfolio .signal-controls button { padding-inline: 8px; }
+  .portfolio .signal-scribble { bottom: 37px; right: 10%; font-size: 1.25rem; }
+  .portfolio .signal-foot p { min-height: 4.8em; }
+  .portfolio .signal-api { grid-template-columns: 1fr 14px 1.3fr 14px 1fr; }
+  .portfolio .api-model .utility { font-size: .56rem; }
+  .portfolio .evidence-desk { padding-bottom: 35px; }
+  .portfolio .filter-btn { padding-inline: 12px; }
+  .portfolio .filter-btn.active { background: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portfolio *, .portfolio *::before, .portfolio *::after { transition: none !important; animation: none !important; }
+  .portfolio .software-project:hover .flow-node, .portfolio .software-project:hover .queue-slot { transform: none; }
+}

@@ -30,7 +30,7 @@ async function audit(page, scope, caption) {
     const publicContext=await browser.newContext({reducedMotion:'reduce'});
     await publicContext.route('**/*',route=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(route.request().url())?route.abort():route.continue());
     const page=await publicContext.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(url); await page.locator('#credentials').scrollIntoViewIfNeeded();
+    await page.goto(url.replace(/\/$/, '') + '/'); await page.locator('#credentials').scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>[...document.querySelectorAll('#credentialShelf img')].every(img=>img.complete&&img.naturalWidth));
     for(const theme of ['light','dark']) for(const width of widths) {
       await page.setViewportSize({width,height:900}); await setTheme(page,theme,'#themeToggle');

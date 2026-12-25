@@ -24,7 +24,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(url);
+    await page.goto(url.replace(/\/$/, '') + '/');
     await check('correct separate academic records', async () => {
       const education = await page.locator('#education').innerText();
       assert.match(education, /3\.88/); assert.match(education, /3\.94/);

@@ -1,0 +1,96 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { chromium } = require(require.resolve('playwright', { paths: [process.env.PLAYWRIGHT_MODULES || 'C:/Users/PC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules', process.cwd()] }));
+const url = (process.env.PORTFOLIO_URL || 'http://127.0.0.1:5505').replace(/\/$/, '') + '/';
+const out = '.qa/neural'; fs.mkdirSync(out, {recursive:true});
+(async () => {
+  const browser = await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  try {
+    const context = await browser.newContext({viewport:{width:1440,height:1000}});
+    await context.route('**/*',r=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(r.request().url())?r.abort():r.continue());
+    const page = await context.newPage(), errors=[]; page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error'&&/shader|hydration|React error/i.test(m.text()))errors.push(m.text());});
+    await page.goto(url);
+    await page.locator('#neuralWorld').waitFor({timeout:5000});
+    await page.locator('#neuralWorld[data-renderer="webgl"]').waitFor({timeout:30000});
+    await page.waitForFunction(()=>Number(document.getElementById('neuralWorld').dataset.frames)>5);
+    await page.screenshot({path:out+'/desktop-entry.png'});
+    await page.locator('#enterNetwork').click();
+    await page.locator('#neuralWorld[data-exploring="true"]').waitFor();
+    const start=await page.locator('#neuralWorld').getAttribute('data-position');
+    await page.keyboard.down('w'); await page.waitForTimeout(600); await page.keyboard.up('w');
+    await page.waitForFunction(value=>document.getElementById('neuralWorld').dataset.position!==value,start);
+    assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).overflow),'hidden');
+    const heading=await page.locator('#neuralWorld').getAttribute('data-heading');
+    await page.mouse.move(780,240);await page.mouse.down();await page.mouse.move(900,290,{steps:6});await page.mouse.up();
+    await page.waitForFunction(value=>document.getElementById('neuralWorld').dataset.heading!==value,heading);
+    const camera=await page.locator('#neuralWorld').getAttribute('data-camera');
+    await page.getByRole('button',{name:'Zoom in',exact:true}).click();
+    await page.waitForFunction(value=>document.getElementById('neuralWorld').dataset.camera!==value,camera);
+    await page.keyboard.type('fady'); assert.equal(await page.locator('#devTerminal[open]').count(),0,'Game movement cannot trigger typing Easter eggs');
+    await page.getByRole('button',{name:'Open station directory',exact:true}).click();
+    await page.locator('#neuralDirectory button[data-station="project-churn"]').click();
+    await page.locator('#neuralInspector').waitFor();
+    assert.match(await page.locator('#neuralInspector').innerText(),/Customer Churn|FastAPI/);
+    await page.screenshot({path:out+'/desktop-explore.png'});
+    await page.getByRole('button',{name:'04 Serve',exact:true}).click();
+    assert.match(await page.locator('.neural-stage-detail').innerText(),/FastAPI/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#neuralInspector').isVisible(),false);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#neuralWorld').getAttribute('data-exploring'),'false');
+    await page.waitForFunction(()=>document.activeElement===document.getElementById('enterNetwork'));
+    assert.equal(await page.locator('#enterNetwork').evaluate(el=>document.activeElement===el),true);
+    assert.notEqual(await page.locator('body').evaluate(el=>getComputedStyle(el).overflow),'hidden');
+    await page.locator('#projects').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    const idle=await page.locator('#neuralWorld').getAttribute('data-frames');await page.waitForTimeout(650);
+    assert.equal(await page.locator('#neuralWorld').getAttribute('data-frames'),idle,'Rendering stops offscreen');
+    await page.locator('#enterNetwork').click();
+    await page.evaluate(()=>document.querySelector('#neuralWorld canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await page.locator('#neuralWorld[data-renderer="fallback"]').waitFor();
+    await page.getByRole('button',{name:'Open station directory',exact:true}).click();
+    await page.locator('#neuralDirectory button[data-station="credential-atr"]').click();
+    await page.locator('.neural-artwork').click();
+    await page.waitForFunction(()=>document.getElementById('certificateImage').naturalWidth>0);
+    await page.keyboard.press('Escape');assert.equal(await page.locator('#neuralInspector').isVisible(),true);
+    await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+    assert.deepEqual(errors,[]);
+    console.log('PASS actual WebGL, movement/zoom, pipeline, typing guard, offscreen pause, context-loss fallback, certificate dialog and Escape/focus/scroll');
+    await context.close();
+    const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    await mobile.route('**/*',r=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(r.request().url())?r.abort():r.continue());
+    const phone=await mobile.newPage();phone.on('pageerror',e=>errors.push(e.message));
+    await phone.goto(url);await phone.locator('#neuralWorld[data-renderer="webgl"]').waitFor();
+    await phone.screenshot({path:out+'/mobile-entry.png'});await phone.locator('#enterNetwork').click();
+    await phone.waitForFunction(()=>document.getElementById('neuralWorld').dataset.position);
+    const origin=await phone.locator('#neuralWorld').getAttribute('data-position');
+    const forward=phone.getByRole('button',{name:'Move forward',exact:true});
+    const box=await forward.boundingBox();await phone.mouse.move(box.x+box.width/2,box.y+box.height/2);await phone.mouse.down();await phone.waitForTimeout(700);await phone.mouse.up();
+    await phone.waitForFunction(value=>document.getElementById('neuralWorld').dataset.position!==value,origin);
+    await phone.getByRole('button',{name:'Open station directory',exact:true}).tap();
+    await phone.locator('#neuralDirectory button[data-station="credential-depi-leader"]').tap();
+    assert.match(await phone.locator('#neuralInspector').innerText(),/Team Leader|leadership/);
+    await phone.screenshot({path:out+'/mobile-inspection.png'});
+    for(const width of [360,390,430,768,1024,1440]){
+      await phone.setViewportSize({width,height:844});
+      assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No world overflow '+width);
+      const outside=await phone.locator('#neuralInspector').evaluate(el=>{const r=el.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.bottom>innerHeight;});assert.equal(outside,false);
+    }
+    assert.deepEqual(errors,[]);console.log('PASS reduced-motion mobile rendering, movement pad, tap inspection and six world viewport widths');
+    await mobile.close();
+    // Exercise the full postprocessing/material path on a real software WebGL context.
+    // Only GPU identification is simulated; this does not measure physical-GPU speed.
+    const cinematic=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+    await cinematic.route('**/*',r=>/firebase.*compat|firestore.googleapis|formspree|script.google/.test(r.request().url())?r.abort():r.continue());
+    await cinematic.addInitScript(()=>{
+      const original=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){const gl=original.call(this,type,...args);if(gl&&/^webgl/.test(type)){const extension=gl.getExtension('WEBGL_debug_renderer_info'),read=gl.getParameter.bind(gl);if(extension)gl.getParameter=token=>token===extension.UNMASKED_RENDERER_WEBGL?'QA cinematic path':read(token);}return gl;};
+    });
+    const full=await cinematic.newPage();full.on('pageerror',e=>errors.push(e.message));
+    await full.goto(url);await full.locator('#neuralWorld[data-renderer="webgl"][data-bloom="true"]').waitFor();
+    await full.screenshot({path:out+'/cinematic-entry.png'});
+    assert.equal(await full.locator('#neuralWorld').getAttribute('data-quality'),'cinematic');
+    assert.deepEqual(errors,[]);console.log('PASS full cinematic material/bloom pipeline renders in real WebGL; hardware identity simulated for branch coverage');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});
